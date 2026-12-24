@@ -41,4 +41,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk "JivanOS-$GITHUB_REF_NAME.apk"
-          gh release create "$GITHUB_REF_NAME" "JivanOS-$GITHUB_REF_NAME.apk" --verify-tag --prerelease --generate-notes
+          # These notes also appear in the app's update pop-up.
+          notes="docs/releases/$GITHUB_REF_NAME.md"
+          if [ -f "$notes" ]; then set -- --notes-file "$notes"; else set -- --generate-notes; fi
+          gh release create "$GITHUB_REF_NAME" "JivanOS-$GITHUB_REF_NAME.apk" --verify-tag --prerelease "$@"

@@ -2,9 +2,9 @@
 
 > **Document Focus:** Building, testing and installing JivanOS  
 > **Authority:** [`sad.md`](../../sad.md) Section 7  
-> **Current Version:** `v1.10.0`  
+> **Current Version:** `v1.11.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0012`](../changes/CR-2026-0012-v1.2-app-blocking.md)  
+> **Associated CR:** [`CR-2026-0013`](../changes/CR-2026-0013-v1.3-in-app-updates.md)  
 > **Status:** `Active`  
 
 ## 1. Build on a computer
@@ -94,6 +94,12 @@ The trial app installs beside the real app and keeps separate data. Each trial b
 - [ ] Restart the phone during a session
 - [ ] Compare battery use for a day with blocking on and off
 
+### Added in v1.3
+
+- [ ] Install one signed release by hand, then update to the next one from the pop-up. All data remains.
+- [ ] Tap Later, close the app fully and open it again. The pop-up returns.
+- [ ] Open the app in airplane mode. Nothing interrupts you.
+
 ## 4. Release signing
 
 The release workflow needs four GitHub secrets: `JIVANOS_KEYSTORE_BASE64`, `JIVANOS_KEYSTORE_PASSWORD`, `JIVANOS_KEY_ALIAS` and `JIVANOS_KEY_PASSWORD`. The owner creates the key and keeps a separate copy. Without the same key, a new version cannot install over the old one.
@@ -128,3 +134,4 @@ gh secret set JIVANOS_KEY_ALIAS --repo oushnikbhaduri/JivanOS --body jivanos
 | `v1.8.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0010 | Added the phone test for v1.0. |
 | `v1.9.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0011 | Added the phone test for v1.1. |
 | `v1.10.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0012 | Added the phone test for v1.2. |
+| `v1.11.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0013 | Added the phone test for v1.3. |

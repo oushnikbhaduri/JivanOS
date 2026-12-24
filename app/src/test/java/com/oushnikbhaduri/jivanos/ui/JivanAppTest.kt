@@ -1,6 +1,5 @@
 package com.oushnikbhaduri.jivanos.ui
 
-import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -383,13 +382,21 @@ class JivanAppTest {
     }
 
     @Test
-    fun `the app has no internet permission`() {
+    fun `a trial build explains why it cannot update`() {
+        compose.onNodeWithContentDescription("Backup and data").performClick()
+        compose.onNodeWithText("Updates").performScrollTo()
+        compose.onNodeWithText("This is a trial build", substring = true).performScrollTo().assertExists()
+        screenshot("35-updates")
+    }
+
+    @Test
+    fun `the app asks only for approved permissions`() {
         val context = compose.activity
-        assertEquals(PackageManager.PERMISSION_DENIED, context.checkSelfPermission(Manifest.permission.INTERNET))
         val requested = context.packageManager
             .getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
         val expected = listOf("POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "USE_EXACT_ALARM", "SCHEDULE_EXACT_ALARM", "PACKAGE_USAGE_STATS") +
-            listOf("SYSTEM_ALERT_WINDOW", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE")
+            listOf("SYSTEM_ALERT_WINDOW", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE") +
+            listOf("INTERNET", "REQUEST_INSTALL_PACKAGES", "UPDATE_PACKAGES_WITHOUT_USER_ACTION")
         val android = requested.filter { it.startsWith("android.permission.") }.map { it.substringAfterLast('.') }
         assertTrue(android.toString(), expected.containsAll(android))
     }

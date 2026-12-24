@@ -37,7 +37,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.oushnikbhaduri.jivanos.BuildConfig
 import com.oushnikbhaduri.jivanos.backup.AutoBackup
 import com.oushnikbhaduri.jivanos.backup.AutoBackupState
 import com.oushnikbhaduri.jivanos.ui.EditorHeader
@@ -58,6 +57,7 @@ fun BackupScreen(
     auto: AutoBackupState,
     today: LocalDate,
     actions: BackupViewModel,
+    updates: @Composable () -> Unit,
     onClose: () -> Unit,
 ) {
     var form by rememberSaveable { mutableStateOf<Form?>(null) }
@@ -171,11 +171,7 @@ fun BackupScreen(
                     OutlinedButton(onClick = { form = Form.ERASE }, enabled = !state.busy) { Text("Delete everything") }
                 }
             }
-            Text(
-                "JivanOS ${BuildConfig.VERSION_NAME}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            updates()
         }
     }
 }

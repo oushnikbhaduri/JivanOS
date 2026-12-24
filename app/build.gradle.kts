@@ -13,8 +13,8 @@ android {
         applicationId = "com.oushnikbhaduri.jivanos"
         minSdk = 31
         targetSdk = 37
-        versionCode = 10
-        versionName = "1.2.0"
+        versionCode = 11
+        versionName = "1.3.0"
     }
 
     // The release key lives outside the repository and reaches the build through the environment.

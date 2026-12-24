@@ -2,9 +2,9 @@
 
 > **Document Focus:** System purpose, structure, invariants and constraints  
 > **Authority:** Project owner  
-> **Current Version:** `v1.8.0`  
+> **Current Version:** `v1.9.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0012`](docs/changes/CR-2026-0012-v1.2-app-blocking.md)  
+> **Associated CR:** [`CR-2026-0013`](docs/changes/CR-2026-0013-v1.3-in-app-updates.md)  
 > **Status:** `Proposed`  
 
 This is the highest technical authority in the repository. It becomes binding when the owner merges it.
@@ -69,7 +69,7 @@ D3 to D5 apply when their modules arrive.
 
 ## 6. Privacy and security
 
-- **S1:** Version 1 has no internet permission.
+- **S1:** The app uses the internet only to find and download its own updates from GitHub, and sends no personal data (ADR-0008). Any other network use needs its own decision.
 - **S2:** App data is excluded from Android cloud backup.
 - **S3:** Sensitive access is optional, explained and requested only when needed.
 - **S4:** Signing keys stay outside the repository.
@@ -104,3 +104,4 @@ Sync through a personal server is planned for v2.0 and needs its own decisions. 
 | `v1.6.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0009 | Recorded that Atmachintan is implemented. |
 | `v1.7.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0010 | Recorded encrypted backup. |
 | `v1.8.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0012 | Recorded the limits of app blocking. |
+| `v1.9.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0013 | Allowed internet access only for app updates. |

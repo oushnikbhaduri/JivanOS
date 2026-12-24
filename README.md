@@ -4,7 +4,7 @@ An offline-first Android app for everyday life: tasks, time, habits, focus, scre
 
 I'm building it for my own daily use. The code is public so that others can see how it is made.
 
-> **Status:** v0.1 to v1.2 are built and being tested. None has been released yet.
+> **Status:** v0.1 to v1.3 are built and being tested. None has been released yet.
 
 | Home | Karya | Task |
 |---|---|---|
@@ -19,7 +19,7 @@ I'm building it for my own daily use. The code is public so that others can see 
 ## Principles
 
 - Works fully offline, with no account
-- Personal data stays on the phone, and the app has no internet permission
+- Personal data stays on the phone, and the internet is used only for app updates from GitHub
 - Calm and supportive, without guilt or pressure
 - Each version adds one module that is useful every day
 
