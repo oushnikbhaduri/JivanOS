@@ -2,9 +2,9 @@
 
 > **Document Focus:** Behaviour of Calendar  
 > **Authority:** [`sad.md`](../../../sad.md) Section 4  
-> **Current Version:** `v1.2.0`  
+> **Current Version:** `v1.3.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0010`](../../changes/CR-2026-0010-v1.0-stability-and-encrypted-backup.md)  
+> **Associated CR:** [`CR-2026-0011`](../../changes/CR-2026-0011-v1.1-smart-planning.md)  
 > **Status:** `Active`  
 
 Calendar shows commitments and planned work in one place.
@@ -34,6 +34,13 @@ Week view, drag and drop, free-slot suggestions and calendar sync.
 
 The calendar also shows one week, Monday to Sunday, with every item of each day.
 
+### Smart planning (v1.1)
+
+- Suggestions stay inside working hours, before the deadline, and never overlap timed items. All-day events do not block them.
+- A suggestion changes nothing until it is tapped and saved.
+- A template shows every overlap before it is added, and one Undo removes all of it.
+- Every drag has the same change available in the editor.
+
 ---
 
 ## Revision History
@@ -44,3 +51,4 @@ The calendar also shows one week, Monday to Sunday, with every item of each day.
 | `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0004 | Marked active after authorization and implementation. |
 | `v1.1.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0005 | Added repeating events. |
 | `v1.2.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0010 | Added the week view. |
+| `v1.3.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0011 | Added smart planning. |

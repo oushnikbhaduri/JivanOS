@@ -2,9 +2,9 @@
 
 > **Document Focus:** Stored data, backup format and repository interface for v0.1  
 > **Authority:** [ADR-0003](../../decisions/ADR-0003-app-stack-and-local-storage.md); [requirements](requirements.md)  
-> **Current Version:** `v1.8.0`  
+> **Current Version:** `v1.9.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0010`](../../changes/CR-2026-0010-v1.0-stability-and-encrypted-backup.md)  
+> **Associated CR:** [`CR-2026-0011`](../../changes/CR-2026-0011-v1.1-smart-planning.md)  
 > **Status:** `Active`  
 
 ## 1. Stored data
@@ -62,6 +62,7 @@ Status: `Implemented`. The authoritative schema is in `app/schemas/`.
 | `separateOccurrence(task)` | Turns one occurrence into its own task |
 | `rollForward(today)` | Opens the latest occurrence and records passed days |
 | `observeOccurrences()` | Finished, skipped and missed days |
+| `setWaitsFor(id, others)` | Sets which tasks come first, and refuses circles |
 | `observeDateChanges(id)` | Earlier dates of a task, newest first |
 
 `ProjectRepository` has `observeProjects()`, `save(project)`, `setArchived(id, archived)` and `setDeleted(id, deleted)`.
@@ -70,7 +71,7 @@ Status: `Implemented`. The authoritative schema is in `app/schemas/`.
 
 ## 3. Backup format
 
-A JSON file with `format` set to `jivanos-backup`, `version` set to `7`, `exportedAt` and one list for each table. Files from versions 1 to 6 still open. A repeating rule is stored as one line: first day, frequency, interval, weekdays, last day and count. It includes deleted markers.
+A JSON file with `format` set to `jivanos-backup`, `version` set to `8`, `exportedAt` and one list for each table. Files from versions 1 to 7 still open. A repeating rule is stored as one line: first day, frequency, interval, weekdays, last day, count and week of the month. It includes deleted markers.
 
 Since v1.0 this text is compressed and encrypted inside a second JSON file. That file has `format` set to `jivanos-encrypted-backup`, its own `version`, the PBKDF2 `iterations`, `salt`, `nonce` and `data`. Readable files from earlier versions still open.
 
@@ -91,3 +92,4 @@ A restore is refused when the format or version is unknown, an ID repeats, a sub
 | `v1.6.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0008 | Raised the backup version for goals. |
 | `v1.7.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0009 | Raised the backup version for reflections. |
 | `v1.8.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0010 | Described encrypted backup files. |
+| `v1.9.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0011 | Added task links and the weekday of monthly rules, and raised the backup version. |
