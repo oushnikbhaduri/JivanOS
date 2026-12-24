@@ -18,6 +18,7 @@ class ReminderReceiver : BroadcastReceiver() {
                     container.autoBackup.runIfDue()
                     return@launch
                 }
+                container.blocker.update()
                 container.usageAlarms.check()
                 if (intent.action == Intent.ACTION_BOOT_COMPLETED) container.autoBackup.runIfDue()
                 if (intent.action == ACTION_USAGE) return@launch

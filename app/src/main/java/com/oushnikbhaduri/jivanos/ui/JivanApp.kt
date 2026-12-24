@@ -96,8 +96,11 @@ import com.oushnikbhaduri.jivanos.ui.tasks.TaskEditorViewModel
 import com.oushnikbhaduri.jivanos.ui.tasks.TasksViewModel
 import com.oushnikbhaduri.jivanos.ui.theme.Ivory
 import com.oushnikbhaduri.jivanos.ui.theme.Maroon
+import com.oushnikbhaduri.jivanos.ui.usage.BlockingScreen
+import com.oushnikbhaduri.jivanos.ui.usage.BlockingViewModel
 import com.oushnikbhaduri.jivanos.ui.usage.UsageScreen
 import com.oushnikbhaduri.jivanos.ui.usage.UsageViewModel
+import com.oushnikbhaduri.jivanos.usage.BlockingService
 import com.oushnikbhaduri.jivanos.usage.UsageAlarms
 import java.time.LocalDate
 import java.util.UUID
@@ -183,6 +186,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
             FocusAlarms.TARGET -> openFocus()
             UsageAlarms.TARGET -> open("usage")
             AutoBackup.TARGET -> open("backup")
+            BlockingService.TARGET -> open("blocking")
         }
     }
 
@@ -475,6 +479,16 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onClose = close,
                 )
             }
+            composable("blocking") {
+                val context = LocalContext.current.applicationContext
+                val blocking = viewModel {
+                    BlockingViewModel(context, container.blocker, container.blocks, container.usage)
+                }
+                val state by blocking.state.collectAsStateWithLifecycle()
+                BlockingScreen(state, blocking, onOpenUsage = { open("usage") }) {
+                    navigation.popBackStack("blocking", inclusive = true)
+                }
+            }
             composable("usage") {
                 val usageViewModel = viewModel { UsageViewModel(container.usage, container.messenger) }
                 val usage by usageViewModel.state.collectAsStateWithLifecycle()
@@ -484,6 +498,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onRefresh = usageViewModel::refresh,
                     onSetLimit = usageViewModel::setLimit,
                     onLimitSaved = askForNotifications,
+                    onOpenBlocking = { open("blocking") },
                     onClose = { navigation.popBackStack("usage", inclusive = true) },
                 )
             }

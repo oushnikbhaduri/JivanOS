@@ -27,7 +27,8 @@ class AndroidUsageSource(private val context: Context) : UsageSource {
         while (events.getNextEvent(event)) {
             val type = when (event.eventType) {
                 UsageEvents.Event.ACTIVITY_RESUMED -> UsageEventType.OPENED
-                UsageEvents.Event.ACTIVITY_PAUSED, UsageEvents.Event.ACTIVITY_STOPPED -> UsageEventType.LEFT
+                // A stop is ignored. It comes late, when another screen of the same app is already open.
+                UsageEvents.Event.ACTIVITY_PAUSED -> UsageEventType.LEFT
                 UsageEvents.Event.SCREEN_NON_INTERACTIVE, UsageEvents.Event.DEVICE_SHUTDOWN -> UsageEventType.SCREEN_OFF
                 else -> continue
             }
