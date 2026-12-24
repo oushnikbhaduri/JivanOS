@@ -7,7 +7,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.oushnikbhaduri.jivanos.domain.ReminderOwner
 import com.oushnikbhaduri.jivanos.ui.JivanApp
 import com.oushnikbhaduri.jivanos.ui.OpenRequest
 import com.oushnikbhaduri.jivanos.ui.theme.JivanTheme
@@ -34,12 +33,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun Intent.toOpenRequest(): OpenRequest? {
-        val owner = ReminderOwner.entries.find { it.name == getStringExtra(EXTRA_OWNER) } ?: return null
-        return getStringExtra(EXTRA_OWNER_ID)?.let { OpenRequest(owner, it) }
+        val target = getStringExtra(EXTRA_TARGET) ?: return null
+        return OpenRequest(target, getStringExtra(EXTRA_TARGET_ID).orEmpty())
     }
 
     companion object {
-        const val EXTRA_OWNER = "owner"
-        const val EXTRA_OWNER_ID = "ownerId"
+        const val EXTRA_TARGET = "target"
+        const val EXTRA_TARGET_ID = "targetId"
     }
 }

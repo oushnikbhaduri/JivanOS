@@ -363,6 +363,44 @@ class JivanAppTest {
     }
 
     @Test
+    fun `focus can be started paused and finished`() {
+        runBlocking { container.tasks.capture("Essay", today) }
+        waitForText("Essay")
+        compose.onNodeWithText("Essay").performClick()
+        waitForText("Estimate in minutes")
+        compose.onNodeWithText("Focus on this").performScrollTo().performClick()
+        compose.onNodeWithText("Start focus").performScrollTo().performClick()
+        waitForText("Focusing")
+        compose.onNodeWithText("Pause").performClick()
+        waitForText("Paused")
+        screenshot("16-focus")
+        compose.onNodeWithText("Finish").performClick()
+        waitForText("Session saved")
+        val session = runBlocking { container.backups.createBackup() }.focusSessions.single()
+        assertNotNull(session.taskId)
+        assertNotNull(session.endedAt)
+    }
+
+    @Test
+    fun `a project can be made and filled`() {
+        compose.onNodeWithText("Karya").performClick()
+        compose.onNodeWithContentDescription("Projects").performClick()
+        waitForText("No projects yet")
+        compose.onNodeWithContentDescription("New project").performClick()
+        compose.onNodeWithText("Name").performTextInput("Thesis")
+        compose.onNodeWithText("Save").performClick()
+        waitForText("No tasks yet")
+        compose.onNodeWithText("Thesis").performClick()
+        waitForText("Add a task")
+        compose.onNodeWithText("Add a task").performTextInput("Outline")
+        compose.onNodeWithText("Add to project").performClick()
+        waitForText("0 of 1 tasks done")
+        compose.onNodeWithContentDescription("Outline done").performClick()
+        waitForText("1 of 1 tasks done")
+        screenshot("17-project")
+    }
+
+    @Test
     fun `screens for review`() {
         addSampleTasks()
         waitForText("Finish statistics problem set")

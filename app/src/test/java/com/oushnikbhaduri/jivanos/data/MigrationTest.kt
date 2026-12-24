@@ -52,6 +52,18 @@ class MigrationTest {
     }
 
     @Test
+    fun `habits from version 3 survive the upgrade`() = runBlocking {
+        createOldDatabase(3, "three.db") {
+            it.execSQL("INSERT INTO habits VALUES ('h', 'Read', 'pages', 5, NULL, NULL, 0, NULL, 1, 2, NULL)")
+            it.execSQL("INSERT INTO habit_entries VALUES ('n', 'h', '2026-12-24', 7, 0, 'Good', 1, 2, NULL)")
+        }
+        val database = Room.databaseBuilder(context, JivanDatabase::class.java, "three.db").build()
+        val habit = HabitRepository(database.habitDao()).find("h")!!
+        assertEquals(listOf(7), habit.entries.values.map { it.amount })
+        database.close()
+    }
+
+    @Test
     fun `tasks from version 1 survive the upgrade`() = runBlocking {
         createOldDatabase(1, "old.db") {
             it.execSQL(

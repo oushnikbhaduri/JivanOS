@@ -47,6 +47,8 @@ data class TaskEntity(
     // Added in version 3. The default lets older backups open.
     val recurrence: String? = null,
     val occurrenceDay: String? = null,
+    // Added in version 4.
+    val projectId: String? = null,
 )
 
 @Serializable
@@ -185,13 +187,17 @@ interface TaskDao {
         HabitEntity::class,
         HabitScheduleEntity::class,
         HabitEntryEntity::class,
+        ProjectEntity::class,
+        FocusSessionEntity::class,
+        FocusEventEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
     // These versions only add tables and optional columns, so Room can write the steps itself.
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4),
     ],
 )
 @TypeConverters(Converters::class)
@@ -199,5 +205,7 @@ abstract class JivanDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
     abstract fun calendarDao(): CalendarDao
     abstract fun habitDao(): HabitDao
+    abstract fun projectDao(): ProjectDao
+    abstract fun focusDao(): FocusDao
     abstract fun backupDao(): BackupDao
 }

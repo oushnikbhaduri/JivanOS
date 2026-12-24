@@ -38,11 +38,14 @@ import com.oushnikbhaduri.jivanos.R
 import com.oushnikbhaduri.jivanos.domain.AgendaItem
 import com.oushnikbhaduri.jivanos.domain.OccurrenceState
 import com.oushnikbhaduri.jivanos.domain.Priority
+import com.oushnikbhaduri.jivanos.domain.Project
 import com.oushnikbhaduri.jivanos.domain.Subtask
 import com.oushnikbhaduri.jivanos.domain.TaskDateChange
 import com.oushnikbhaduri.jivanos.domain.TaskOccurrence
 import com.oushnikbhaduri.jivanos.domain.describe
 import com.oushnikbhaduri.jivanos.domain.formatDay
+import com.oushnikbhaduri.jivanos.domain.formatFocus
+import com.oushnikbhaduri.jivanos.domain.formatMinutes
 import com.oushnikbhaduri.jivanos.domain.timeText
 import com.oushnikbhaduri.jivanos.ui.ActionIcon
 import com.oushnikbhaduri.jivanos.ui.ChoiceChip
@@ -65,6 +68,9 @@ fun TaskEditorScreen(
     onOpenBlock: (String) -> Unit,
     onReminderAdded: () -> Unit,
     occurrences: List<TaskOccurrence>,
+    projects: List<Project>,
+    focusedMillis: Long,
+    onFocus: () -> Unit,
     onSkip: () -> Unit,
     onSeparate: () -> Unit,
     onEdit: ((TaskDraft) -> TaskDraft) -> Unit,
@@ -116,6 +122,8 @@ fun TaskEditorScreen(
             onPlanTime = onPlanTime,
             onOpenBlock = onOpenBlock,
             onReminderAdded = onReminderAdded,
+            projects = projects,
+            focus = { FocusPart(task.estimateMinutes, focusedMillis, onFocus) },
             seriesActions = {
                 if (task.recurrence != null && !state.hasChanges) SeriesActions(occurrences, onSkip, onSeparate)
             },
@@ -145,6 +153,8 @@ private fun EditorForm(
     onPlanTime: () -> Unit,
     onOpenBlock: (String) -> Unit,
     onReminderAdded: () -> Unit,
+    projects: List<Project>,
+    focus: @Composable () -> Unit,
     seriesActions: @Composable () -> Unit,
     onEdit: ((TaskDraft) -> TaskDraft) -> Unit,
     modifier: Modifier,
@@ -207,6 +217,17 @@ private fun EditorForm(
             }
         }
         OutlinedButton(onClick = onPlanTime) { Text("Plan time") }
+        focus()
+        val choices = projects.filter { it.archivedAt == null || it.id == draft.projectId }
+        if (choices.isNotEmpty()) {
+            SectionLabel("Project")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChoiceChip("None", draft.projectId == null) { onEdit { it.copy(projectId = null) } }
+                choices.forEach { project ->
+                    ChoiceChip(project.name, project.id == draft.projectId) { onEdit { it.copy(projectId = project.id) } }
+                }
+            }
+        }
 
         SectionLabel("Priority")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -272,6 +293,19 @@ private fun EditorForm(
             modifier = Modifier.fillMaxWidth(),
         )
     }
+}
+
+@Composable
+private fun FocusPart(estimateMinutes: Int?, focusedMillis: Long, onFocus: () -> Unit) {
+    if (focusedMillis > 0) {
+        val estimate = estimateMinutes?.let { ". Estimate ${formatMinutes(it)}" }.orEmpty()
+        Text(
+            "Focused for ${formatFocus(focusedMillis)}$estimate",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    OutlinedButton(onClick = onFocus) { Text("Focus on this") }
 }
 
 @Composable

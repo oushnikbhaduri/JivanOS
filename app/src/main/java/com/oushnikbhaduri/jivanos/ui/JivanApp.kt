@@ -49,6 +49,8 @@ import com.oushnikbhaduri.jivanos.R
 import com.oushnikbhaduri.jivanos.domain.AgendaItem
 import com.oushnikbhaduri.jivanos.domain.AgendaKind
 import com.oushnikbhaduri.jivanos.domain.ReminderOwner
+import com.oushnikbhaduri.jivanos.domain.focusedOnTask
+import com.oushnikbhaduri.jivanos.reminders.FocusAlarms
 import com.oushnikbhaduri.jivanos.ui.backup.BackupScreen
 import com.oushnikbhaduri.jivanos.ui.backup.BackupViewModel
 import com.oushnikbhaduri.jivanos.ui.calendar.CalendarScreen
@@ -57,11 +59,17 @@ import com.oushnikbhaduri.jivanos.ui.calendar.PlanEditorScreen
 import com.oushnikbhaduri.jivanos.ui.calendar.PlanEditorViewModel
 import com.oushnikbhaduri.jivanos.ui.calendar.PlanTarget
 import com.oushnikbhaduri.jivanos.ui.calendar.ReminderSettingsScreen
+import com.oushnikbhaduri.jivanos.ui.focus.FocusScreen
+import com.oushnikbhaduri.jivanos.ui.focus.FocusViewModel
 import com.oushnikbhaduri.jivanos.ui.habits.HabitDetailScreen
 import com.oushnikbhaduri.jivanos.ui.habits.HabitEditorScreen
 import com.oushnikbhaduri.jivanos.ui.habits.HabitEditorViewModel
 import com.oushnikbhaduri.jivanos.ui.habits.HabitsScreen
 import com.oushnikbhaduri.jivanos.ui.habits.HabitsViewModel
+import com.oushnikbhaduri.jivanos.ui.projects.ProjectEditorScreen
+import com.oushnikbhaduri.jivanos.ui.projects.ProjectScreen
+import com.oushnikbhaduri.jivanos.ui.projects.ProjectsScreen
+import com.oushnikbhaduri.jivanos.ui.projects.ProjectsViewModel
 import com.oushnikbhaduri.jivanos.ui.tasks.HomeScreen
 import com.oushnikbhaduri.jivanos.ui.tasks.KaryaScreen
 import com.oushnikbhaduri.jivanos.ui.tasks.QuickCaptureSheet
@@ -83,8 +91,8 @@ private enum class Tab(val route: String, val label: String, val icon: Int) {
     INSIGHTS("insights", "Insights", R.drawable.ic_insights),
 }
 
-/** Asks the app to open what a tapped reminder is about. */
-data class OpenRequest(val owner: ReminderOwner, val ownerId: String)
+/** Asks the app to open what a tapped notification is about. [target] can be any text. */
+data class OpenRequest(val target: String, val id: String)
 
 @Composable
 fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?>) {
@@ -96,6 +104,10 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
     val calendar by calendarViewModel.state.collectAsStateWithLifecycle()
     val habitsViewModel = viewModel { HabitsViewModel(container.habits, container.messenger) }
     val habits by habitsViewModel.state.collectAsStateWithLifecycle()
+    val focusViewModel = viewModel { FocusViewModel(container.focus, container.messenger) }
+    val focus by focusViewModel.state.collectAsStateWithLifecycle()
+    val projectsViewModel = viewModel { ProjectsViewModel(container.projects, container.messenger) }
+    val projects by projectsViewModel.projects.collectAsStateWithLifecycle()
     var calendarDay by rememberSaveable { mutableStateOf(LocalDate.now()) }
     var capturing by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
@@ -118,6 +130,8 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
     fun openPlan(kind: String, id: String, day: LocalDate? = null) =
         navigation.navigate("plan/$kind/$id/${day ?: "none"}") { launchSingleTop = true }
     fun openHabit(id: String) = navigation.navigate("habit/$id") { launchSingleTop = true }
+    fun openFocus(taskId: String = "none") = navigation.navigate("focus/$taskId") { launchSingleTop = true }
+    fun open(route: String) = navigation.navigate(route) { launchSingleTop = true }
     val openItem = { item: AgendaItem ->
         when (item.kind) {
             AgendaKind.EVENT -> openPlan("event", item.id, item.occurrenceDay)
@@ -131,11 +145,12 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
     LaunchedEffect(request) {
         val target = request ?: return@LaunchedEffect
         openRequest.value = null
-        when (target.owner) {
-            ReminderOwner.EVENT -> openPlan("event", target.ownerId)
-            ReminderOwner.BLOCK -> openPlan("block", target.ownerId)
-            ReminderOwner.TASK -> openTask(target.ownerId)
-            ReminderOwner.HABIT -> openHabit(target.ownerId)
+        when (target.target) {
+            ReminderOwner.EVENT.name -> openPlan("event", target.id)
+            ReminderOwner.BLOCK.name -> openPlan("block", target.id)
+            ReminderOwner.TASK.name -> openTask(target.id)
+            ReminderOwner.HABIT.name -> openHabit(target.id)
+            FocusAlarms.TARGET -> openFocus()
         }
     }
 
@@ -171,6 +186,8 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                 HomeScreen(
                     state = tasks,
                     calendar = calendar,
+                    focus = focus,
+                    onOpenFocus = { openFocus() },
                     habits = habits.habits,
                     onHabitDone = { habit, done -> habitsViewModel.setDone(habit, tasks.today, done) },
                     onOpenHabit = { openHabit(it.id) },
@@ -182,7 +199,51 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                 )
             }
             composable(Tab.KARYA.route) {
-                KaryaScreen(tasks, tasksViewModel::setDone, { openTask(it.id) }, tasksViewModel::defer)
+                KaryaScreen(tasks, tasksViewModel::setDone, { openTask(it.id) }, tasksViewModel::defer) { open("projects") }
+            }
+            composable("focus/{taskId}") { entry ->
+                FocusScreen(
+                    state = focus,
+                    today = tasks.today,
+                    tasks = tasks.tasks,
+                    projects = projects,
+                    initialTaskId = entry.arguments?.getString("taskId")?.takeIf { it != "none" },
+                    actions = focusViewModel,
+                    onStarted = askForNotifications,
+                    onClose = { navigation.popBackStack("focus/{taskId}", inclusive = true) },
+                )
+            }
+            composable("projects") {
+                ProjectsScreen(
+                    projects, tasks.tasks, tasks.today,
+                    onOpen = { open("project/${it.id}") },
+                    onNew = { open("project-editor/new") },
+                    onClose = { navigation.popBackStack("projects", inclusive = true) },
+                )
+            }
+            composable("project/{projectId}") { entry ->
+                val project = projects.find { it.id == entry.arguments?.getString("projectId") }
+                val close: () -> Unit = { navigation.popBackStack("project/{projectId}", inclusive = true) }
+                if (project != null) {
+                    ProjectScreen(
+                        project, tasks.tasks, tasks.today,
+                        onEdit = { open("project-editor/${project.id}") },
+                        onArchive = { projectsViewModel.setArchived(project, it) },
+                        onDelete = {
+                            projectsViewModel.delete(project)
+                            close()
+                        },
+                        onAddTask = { title -> tasksViewModel.capture(title, null, project.id) {} },
+                        onDone = tasksViewModel::setDone,
+                        onOpenTask = { openTask(it.id) },
+                        onClose = close,
+                    )
+                }
+            }
+            composable("project-editor/{projectId}") { entry ->
+                val project = projects.find { it.id == entry.arguments?.getString("projectId") }
+                val close: () -> Unit = { navigation.popBackStack("project-editor/{projectId}", inclusive = true) }
+                ProjectEditorScreen(project, tasks.today, { projectsViewModel.save(it, close) }, close)
             }
             composable(Tab.CALENDAR.route) {
                 CalendarScreen(calendar, calendarDay, { calendarDay = it }, openItem) {
@@ -190,9 +251,9 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                 }
             }
             composable("reminders") {
-                var allowed by remember { mutableStateOf(container.reminders.notificationsAllowed()) }
+                var allowed by remember { mutableStateOf(container.notifier.allowed()) }
                 LifecycleResumeEffect(Unit) {
-                    allowed = container.reminders.notificationsAllowed()
+                    allowed = container.notifier.allowed()
                     onPauseOrDispose {}
                 }
                 ReminderSettingsScreen(
@@ -289,6 +350,9 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     categories = tasks.tasks.mapNotNull { it.category }.distinct().sorted(),
                     dateChanges = dateChanges,
                     occurrences = occurrences,
+                    projects = projects,
+                    focusedMillis = focus.sessions.focusedOnTask(taskId, focus.now),
+                    onFocus = { openFocus(taskId) },
                     onSkip = { editor.skipOccurrence(close) },
                     onSeparate = { editor.separateOccurrence(close) },
                     plannedTime = calendar.agenda.plannedTime.filter { it.taskId == taskId },
@@ -349,7 +413,7 @@ private fun rememberNotificationRequest(container: AppContainer): () -> Unit {
         if (!granted) explain()
     }
     return {
-        if (!container.reminders.notificationsAllowed()) {
+        if (!container.notifier.allowed()) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {

@@ -14,9 +14,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.oushnikbhaduri.jivanos.R
 import com.oushnikbhaduri.jivanos.domain.Task
 import com.oushnikbhaduri.jivanos.domain.TaskList
 import com.oushnikbhaduri.jivanos.domain.inList
+import com.oushnikbhaduri.jivanos.ui.ActionIcon
 import com.oushnikbhaduri.jivanos.ui.ChoiceChip
 import com.oushnikbhaduri.jivanos.ui.EmptyNote
 import com.oushnikbhaduri.jivanos.ui.ScreenHeader
@@ -29,6 +31,7 @@ fun KaryaScreen(
     onDoneChange: (Task, Boolean) -> Unit,
     onOpenTask: (Task) -> Unit,
     onDefer: (Task, LocalDate) -> Unit,
+    onOpenProjects: () -> Unit,
 ) {
     var selected by rememberSaveable { mutableStateOf(TaskList.TODAY) }
     val tasks = state.tasks.inList(selected, state.today)
@@ -36,7 +39,7 @@ fun KaryaScreen(
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item { ScreenHeader("Karya", "Your tasks") }
+        item { ScreenHeader("Karya", "Your tasks") { ActionIcon(R.drawable.ic_folder, "Projects", onOpenProjects) } }
         item {
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
