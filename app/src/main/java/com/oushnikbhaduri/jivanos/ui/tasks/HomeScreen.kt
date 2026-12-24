@@ -1,0 +1,107 @@
+package com.oushnikbhaduri.jivanos.ui.tasks
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.oushnikbhaduri.jivanos.R
+import com.oushnikbhaduri.jivanos.domain.Task
+import com.oushnikbhaduri.jivanos.domain.TaskList
+import com.oushnikbhaduri.jivanos.domain.completedOn
+import com.oushnikbhaduri.jivanos.domain.inList
+import com.oushnikbhaduri.jivanos.ui.EmptyNote
+import com.oushnikbhaduri.jivanos.ui.PaperCard
+import com.oushnikbhaduri.jivanos.ui.ScreenHeader
+import com.oushnikbhaduri.jivanos.ui.SectionLabel
+import com.oushnikbhaduri.jivanos.ui.TaskCard
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+private val fullDate = DateTimeFormatter.ofPattern("EEEE, d MMMM")
+
+@Composable
+fun HomeScreen(
+    state: TasksState,
+    onDoneChange: (Task, Boolean) -> Unit,
+    onOpenTask: (Task) -> Unit,
+    onOpenData: () -> Unit,
+) {
+    val todayTasks = state.tasks.inList(TaskList.TODAY, state.today)
+    LazyColumn(
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item {
+            ScreenHeader("Home", state.today.format(fullDate)) {
+                IconButton(onClick = onOpenData) {
+                    Icon(
+                        painterResource(R.drawable.ic_data),
+                        contentDescription = "Backup and restore",
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+        item {
+            Text(
+                text = "Make today intentional.",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                val zone = ZoneId.systemDefault()
+                Count("Today", todayTasks.size, Modifier.weight(1f))
+                Count("Done today", state.tasks.completedOn(state.today, zone), Modifier.weight(1f))
+                Count("Inbox", state.tasks.inList(TaskList.INBOX, state.today).size, Modifier.weight(1f))
+            }
+        }
+        item { SectionLabel("Today's tasks") }
+        if (state.loaded && todayTasks.isEmpty()) {
+            item { EmptyNote("Nothing planned for today", "Tap New task to add something, or enjoy the space.") }
+        }
+        items(todayTasks, key = { it.id }) { task ->
+            TaskCard(task, state.today, { onDoneChange(task, it) }, { onOpenTask(task) })
+        }
+    }
+}
+
+@Composable
+private fun Count(label: String, value: Int, modifier: Modifier) {
+    PaperCard(modifier.fillMaxHeight().semantics(mergeDescendants = true) {}) {
+        Column(Modifier.padding(14.dp)) {
+            Text(
+                text = value.toString(),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}

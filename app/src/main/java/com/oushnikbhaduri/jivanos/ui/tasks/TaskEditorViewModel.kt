@@ -1,0 +1,134 @@
+package com.oushnikbhaduri.jivanos.ui.tasks
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.oushnikbhaduri.jivanos.data.TaskRepository
+import com.oushnikbhaduri.jivanos.domain.Priority
+import com.oushnikbhaduri.jivanos.domain.Subtask
+import com.oushnikbhaduri.jivanos.domain.Task
+import com.oushnikbhaduri.jivanos.domain.parseTags
+import com.oushnikbhaduri.jivanos.ui.Messenger
+import java.time.LocalDate
+import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** What the form shows. Text fields stay as typed until the task is saved. */
+data class TaskDraft(
+    val title: String = "",
+    val notes: String = "",
+    val priority: Priority = Priority.NORMAL,
+    val category: String = "",
+    val tags: String = "",
+    val startDate: LocalDate? = null,
+    val dueDate: LocalDate? = null,
+    val estimate: String = "",
+    val subtasks: List<Subtask> = emptyList(),
+    val newSubtask: String = "",
+) {
+    val problem: String?
+        get() = when {
+            title.isBlank() -> "Give the task a title."
+            startDate != null && dueDate != null && startDate > dueDate ->
+                "The start date is after the due date."
+            estimate.isNotBlank() && (estimate.toIntOrNull() ?: 0) <= 0 ->
+                "Enter the estimate as whole minutes, such as 45."
+            subtasks.any { it.title.isBlank() } -> "Give every subtask a title, or remove it."
+            else -> null
+        }
+
+    /** Moves the text waiting in the "new subtask" field into the list. */
+    fun withNewSubtaskAdded(): TaskDraft = if (newSubtask.isBlank()) {
+        copy(newSubtask = "")
+    } else {
+        copy(
+            subtasks = subtasks + Subtask(UUID.randomUUID().toString(), newSubtask.trim()),
+            newSubtask = "",
+        )
+    }
+
+    fun applyTo(task: Task): Task = task.copy(
+        title = title.trim(),
+        notes = notes.trim(),
+        priority = priority,
+        category = category.trim().ifEmpty { null },
+        tags = parseTags(tags),
+        startDate = startDate,
+        dueDate = dueDate,
+        estimateMinutes = estimate.toIntOrNull(),
+        subtasks = subtasks.map { it.copy(title = it.title.trim()) },
+    )
+}
+
+fun Task.toDraft() = TaskDraft(
+    title = title,
+    notes = notes,
+    priority = priority,
+    category = category.orEmpty(),
+    tags = tags.joinToString(", "),
+    startDate = startDate,
+    dueDate = dueDate,
+    estimate = estimateMinutes?.toString().orEmpty(),
+    subtasks = subtasks,
+)
+
+data class EditorState(
+    val task: Task? = null,
+    val draft: TaskDraft = TaskDraft(),
+    val missing: Boolean = false,
+    val saving: Boolean = false,
+) {
+    val hasChanges: Boolean get() = task != null && draft != task.toDraft()
+}
+
+class TaskEditorViewModel(
+    private val taskId: String,
+    private val repository: TaskRepository,
+    private val messenger: Messenger,
+) : ViewModel() {
+    private val mutableState = MutableStateFlow(EditorState())
+    val state = mutableState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val task = repository.find(taskId)
+            mutableState.value =
+                if (task == null) EditorState(missing = true) else EditorState(task, task.toDraft())
+        }
+    }
+
+    fun edit(change: (TaskDraft) -> TaskDraft) = mutableState.update { it.copy(draft = change(it.draft)) }
+
+    fun save(onSaved: () -> Unit) {
+        val current = mutableState.value
+        val task = current.task ?: return
+        val draft = current.draft.withNewSubtaskAdded()
+        if (draft.problem != null || current.saving) return
+        mutableState.value = current.copy(draft = draft, saving = true)
+        viewModelScope.launch {
+            repository.save(draft.applyTo(task))
+            messenger.show("Task saved")
+            onSaved()
+        }
+    }
+
+    fun setArchived(archived: Boolean, onFinished: () -> Unit) {
+        viewModelScope.launch {
+            repository.setArchived(taskId, archived)
+            messenger.show(if (archived) "Task archived" else "Task moved out of the archive") {
+                repository.setArchived(taskId, !archived)
+            }
+            onFinished()
+        }
+    }
+
+    fun delete(onFinished: () -> Unit) {
+        viewModelScope.launch {
+            repository.setDeleted(taskId, true)
+            messenger.show("Task deleted") { repository.setDeleted(taskId, false) }
+            onFinished()
+        }
+    }
+}

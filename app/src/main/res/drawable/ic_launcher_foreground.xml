@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A sun rising over a horizon: the start of a day. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#E2AC67" android:pathData="M38,60a16,16 0,0 1,32 0z" />
+    <path android:strokeColor="#F6F0E7" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M30,67h48M39,75h30M54,37v-6M36.5,43.5l-4,-4M71.5,43.5l4,-4" />
+</vector>

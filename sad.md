@@ -2,9 +2,9 @@
 
 > **Document Focus:** System purpose, structure, invariants and constraints  
 > **Authority:** Project owner  
-> **Current Version:** `v1.0.0`  
+> **Current Version:** `v1.0.1`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0001`](docs/changes/CR-2026-0001-adopt-governance.md)  
+> **Associated CR:** [`CR-2026-0002`](docs/changes/CR-2026-0002-v0.1-foundation-and-karya.md)  
 > **Status:** `Proposed`  
 
 This is the highest technical authority in the repository. It becomes binding when the owner merges it.
@@ -35,7 +35,7 @@ flowchart TD
     REPO --> BACKUP["Backup file chosen by the user"]
 ```
 
-Status: `Proposed / Planned`. The app starts as one Gradle module with packages for `domain`, `data` and `ui`.
+Status: `Implemented` for the foundation and Karya. The app starts as one Gradle module with packages for `domain`, `data` and `ui`.
 
 The domain package has no Android imports, so a later desktop version could reuse it.
 
@@ -92,3 +92,4 @@ Sync through a personal server is planned for v2.0 and needs its own decisions. 
 | Version | Date | Author / Agent | Associated CR | Summary of Changes |
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0001 | Initial version. |
+| `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | Recorded that the foundation and Karya are implemented. |

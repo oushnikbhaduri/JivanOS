@@ -2,10 +2,10 @@
 
 > **Document Focus:** Stored data, backup format and repository interface for v0.1  
 > **Authority:** [ADR-0003](../../decisions/ADR-0003-app-stack-and-local-storage.md); [requirements](requirements.md)  
-> **Current Version:** `v1.0.0`  
+> **Current Version:** `v1.1.0`  
 > **Last Updated:** `2026-12-24`  
 > **Associated CR:** [`CR-2026-0002`](../../changes/CR-2026-0002-v0.1-foundation-and-karya.md)  
-> **Status:** `Proposed`  
+> **Status:** `Active`  
 
 ## 1. Stored data
 
@@ -40,7 +40,7 @@ erDiagram
     }
 ```
 
-Status: `Proposed / Planned`
+Status: `Implemented`. The authoritative schema is in `app/schemas/`.
 
 - IDs are UUIDs. Times are UTC milliseconds. Dates are ISO days.
 - `tags` is a JSON list.
@@ -55,6 +55,7 @@ Status: `Proposed / Planned`
 | `capture(title, dueDate)` | Creates a task |
 | `save(task)` | Saves the task and its subtasks together |
 | `setDone(id, done)` | Completes or reopens |
+| `setCompletedAt(id, completedAt)` | Puts back an earlier completion state, for Undo |
 | `setArchived(id, archived)` | Archives or unarchives |
 | `setDeleted(id, deleted)` | Marks as deleted or restores |
 | `createBackup()` | Consistent copy of all records |
@@ -64,6 +65,8 @@ Status: `Proposed / Planned`
 
 A JSON file with `format` set to `jivanos-backup`, `version` set to `1`, `exportedAt`, `tasks` and `subtasks`. It includes deleted markers. The file is not encrypted.
 
+A restore is refused when the format or version is unknown, an ID repeats, a subtask has no task, a title is blank, a date is invalid, an estimate is not above zero, or the file is over 50 MB.
+
 ---
 
 ## Revision History
@@ -71,3 +74,4 @@ A JSON file with `format` set to `jivanos-backup`, `version` set to `1`, `export
 | Version | Date | Author / Agent | Associated CR | Summary of Changes |
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | Initial version. |
+| `v1.1.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | Marked active. Added `setCompletedAt` for Undo and the restore checks. |

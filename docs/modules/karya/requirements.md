@@ -2,10 +2,10 @@
 
 > **Document Focus:** Behaviour of tasks in v0.1  
 > **Authority:** [`sad.md`](../../../sad.md) Section 4  
-> **Current Version:** `v1.0.0`  
+> **Current Version:** `v1.0.1`  
 > **Last Updated:** `2026-12-24`  
 > **Associated CR:** [`CR-2026-0002`](../../changes/CR-2026-0002-v0.1-foundation-and-karya.md)  
-> **Status:** `Proposed`  
+> **Status:** `Active`  
 
 Karya captures, organises and completes tasks. Projects, repetition, time blocks and dependencies come in later versions.
 
@@ -59,3 +59,4 @@ Home shows the date, quick capture, today's tasks, and small counts for today, d
 | Version | Date | Author / Agent | Associated CR | Summary of Changes |
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | Initial version. |
+| `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | Marked active after authorization and implementation. |
