@@ -14,4 +14,4 @@
 | [CR-2026-0010](CR-2026-0010-v1.0-stability-and-encrypted-backup.md) | v1.0 Stability and Encrypted Backup | whole app | Feature | Implemented | 2026-12-24 | [Walkthrough](../walkthroughs/20261224-CR-2026-0010-v1.0-stability.md) |
 | [CR-2026-0011](CR-2026-0011-v1.1-smart-planning.md) | v1.1 Smart Planning | Calendar, Karya | Feature | Implemented | 2026-12-24 | [Walkthrough](../walkthroughs/20261224-CR-2026-0011-v1.1-smart-planning.md) |
 | [CR-2026-0012](CR-2026-0012-v1.2-app-blocking.md) | v1.2 App Blocking Trial | Sanyam, Dhyana | Feature | Implemented | 2026-12-24 | [Walkthrough](../walkthroughs/20261224-CR-2026-0012-v1.2-app-blocking.md) |
-| [CR-2026-0013](CR-2026-0013-v1.3-in-app-updates.md) | v1.3 In-App Updates | whole app | Feature | In Implementation | 2026-12-24 | Pending |
+| [CR-2026-0013](CR-2026-0013-v1.3-in-app-updates.md) | v1.3 In-App Updates | whole app | Feature | Implemented | 2026-12-24 | [Walkthrough](../walkthroughs/20261224-CR-2026-0013-v1.3-in-app-updates.md) |
