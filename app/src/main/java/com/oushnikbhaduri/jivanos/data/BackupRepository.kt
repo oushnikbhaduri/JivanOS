@@ -74,6 +74,18 @@ interface BackupDao {
     @Query("SELECT * FROM journal_entries ORDER BY createdAt, id")
     suspend fun journal(): List<JournalEntryEntity>
 
+    @Query("SELECT * FROM working_hours ORDER BY createdAt, id")
+    suspend fun workingHours(): List<WorkingHoursEntity>
+
+    @Query("SELECT * FROM plan_templates ORDER BY createdAt, id")
+    suspend fun planTemplates(): List<PlanTemplateEntity>
+
+    @Query("SELECT * FROM plan_template_items ORDER BY createdAt, id")
+    suspend fun planTemplateItems(): List<PlanTemplateItemEntity>
+
+    @Query("SELECT * FROM task_links ORDER BY createdAt, id")
+    suspend fun taskLinks(): List<TaskLinkEntity>
+
     @Upsert suspend fun putTasks(rows: List<TaskEntity>)
     @Upsert suspend fun putSubtasks(rows: List<SubtaskEntity>)
     @Upsert suspend fun putDateChanges(rows: List<TaskDateChangeEntity>)
@@ -118,6 +130,15 @@ interface BackupDao {
 
     @Query("DELETE FROM daily_reflections") suspend fun clearReflections()
     @Query("DELETE FROM journal_entries") suspend fun clearJournal()
+    @Upsert suspend fun putWorkingHours(rows: List<WorkingHoursEntity>)
+    @Upsert suspend fun putPlanTemplates(rows: List<PlanTemplateEntity>)
+    @Upsert suspend fun putPlanTemplateItems(rows: List<PlanTemplateItemEntity>)
+    @Upsert suspend fun putTaskLinks(rows: List<TaskLinkEntity>)
+
+    @Query("DELETE FROM working_hours") suspend fun clearWorkingHours()
+    @Query("DELETE FROM plan_templates") suspend fun clearPlanTemplates()
+    @Query("DELETE FROM plan_template_items") suspend fun clearPlanTemplateItems()
+    @Query("DELETE FROM task_links") suspend fun clearTaskLinks()
     @Query("DELETE FROM tasks") suspend fun clearTasks()
     @Query("DELETE FROM task_date_changes") suspend fun clearDateChanges()
     @Query("DELETE FROM events") suspend fun clearEvents()
@@ -149,6 +170,10 @@ interface BackupDao {
         goalLinks = goalLinks(),
         reflections = reflections(),
         journalEntries = journal(),
+        workingHours = workingHours(),
+        planTemplates = planTemplates(),
+        planTemplateItems = planTemplateItems(),
+        taskLinks = taskLinks(),
     )
 
     /** Runs in one transaction: if any row fails, the existing data stays as it was. */
@@ -175,7 +200,15 @@ interface BackupDao {
         clearGoalLinks()
         clearReflections()
         clearJournal()
+        clearWorkingHours()
+        clearPlanTemplates()
+        clearPlanTemplateItems()
+        clearTaskLinks()
         putTasks(backup.tasks)
+        putWorkingHours(backup.workingHours)
+        putPlanTemplates(backup.planTemplates)
+        putPlanTemplateItems(backup.planTemplateItems)
+        putTaskLinks(backup.taskLinks)
         putReflections(backup.reflections)
         putJournal(backup.journalEntries)
         putGoals(backup.goals)

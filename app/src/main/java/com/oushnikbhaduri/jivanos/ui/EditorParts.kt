@@ -11,6 +11,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -76,4 +81,23 @@ fun NumberInput(label: String, value: String, modifier: Modifier = Modifier, onC
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = modifier.fillMaxWidth(),
     )
+}
+
+/** Reports only numbers in [range], but lets the field be empty or unfinished while typing. */
+@Composable
+fun WholeNumber(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
+    var text by rememberSaveable { mutableStateOf(value.toString()) }
+    val typed = text.toIntOrNull()?.takeIf { it in range }
+    LaunchedEffect(value) { if (typed != null && typed != value) text = value.toString() }
+    NumberInput(label, text) {
+        text = it
+        it.toIntOrNull()?.takeIf { number -> number in range }?.let(onChange)
+    }
+    if (typed == null) {
+        Text(
+            "Enter a number from ${range.first} to ${range.last}. Using $value for now.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }

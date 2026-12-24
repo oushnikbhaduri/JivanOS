@@ -2,6 +2,7 @@ package com.oushnikbhaduri.jivanos.ui.calendar
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,13 +26,19 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -42,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import com.oushnikbhaduri.jivanos.R
 import com.oushnikbhaduri.jivanos.domain.AgendaItem
 import com.oushnikbhaduri.jivanos.domain.AgendaKind
+import com.oushnikbhaduri.jivanos.domain.Slot
+import com.oushnikbhaduri.jivanos.domain.dragged
 import com.oushnikbhaduri.jivanos.domain.formatDay
 import com.oushnikbhaduri.jivanos.domain.formatTime
 import com.oushnikbhaduri.jivanos.domain.inLanes
@@ -73,6 +82,8 @@ fun CalendarScreen(
     day: LocalDate,
     onDayChange: (LocalDate) -> Unit,
     onOpenItem: (AgendaItem) -> Unit,
+    onMoveBlock: (AgendaItem, Slot) -> Unit,
+    onOpenPlanning: () -> Unit,
     onOpenReminders: () -> Unit,
 ) {
     var mode by rememberSaveable { mutableStateOf(CalendarMode.AGENDA) }
@@ -87,6 +98,7 @@ fun CalendarScreen(
 
     Column(Modifier.padding(horizontal = 20.dp)) {
         ScreenHeader("Calendar", "Events and planned time") {
+            ActionIcon(R.drawable.ic_clock, "Working hours and templates", onOpenPlanning)
             ActionIcon(R.drawable.ic_bell, "Reminder settings", onOpenReminders)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -114,7 +126,7 @@ fun CalendarScreen(
         }
         when (mode) {
             CalendarMode.AGENDA -> Agenda(state, day, today, onOpenItem)
-            CalendarMode.DAY -> DayTimeline(state, day, onOpenItem)
+            CalendarMode.DAY -> DayTimeline(state, day, onOpenItem, onMoveBlock)
             CalendarMode.WEEK -> Week(state, day, today, onDayChange, onOpenItem)
             CalendarMode.MONTH -> Month(state, day, today, onDayChange, onOpenItem)
         }
@@ -141,7 +153,12 @@ private fun Agenda(state: CalendarState, from: LocalDate, today: LocalDate, onOp
 }
 
 @Composable
-private fun DayTimeline(state: CalendarState, day: LocalDate, onOpen: (AgendaItem) -> Unit) {
+private fun DayTimeline(
+    state: CalendarState,
+    day: LocalDate,
+    onOpen: (AgendaItem) -> Unit,
+    onMoveBlock: (AgendaItem, Slot) -> Unit,
+) {
     val items = state.agenda.on(day)
     val timed = items.filter { !it.allDay }
     val scroll = rememberScrollState()
@@ -175,18 +192,32 @@ private fun DayTimeline(state: CalendarState, day: LocalDate, onOpen: (AgendaIte
                 }
                 BoxWithConstraints(Modifier.padding(start = 68.dp).fillMaxWidth()) {
                     timed.inLanes().forEach { lane ->
-                        val start = maxOf(lane.item.start, day.atStartOfDay())
-                        val end = minOf(lane.item.end, day.plusDays(1).atStartOfDay())
-                        val from = Duration.between(day.atStartOfDay(), start).toMinutes()
-                        val minutes = Duration.between(start, end).toMinutes()
-                        val width = maxWidth / lane.columns
-                        TimelineItem(
-                            lane.item,
-                            day,
-                            Modifier.offset(x = width * lane.column, y = HourHeight * (from / 60f) + 6.dp)
-                                .width(width - 4.dp)
-                                .height((HourHeight * (minutes / 60f)).coerceAtLeast(28.dp)),
-                        ) { onOpen(lane.item) }
+                        key(lane.item.kind, lane.item.id, lane.item.start) {
+                            var preview by remember { mutableStateOf<Slot?>(null) }
+                            val midnight = day.plusDays(1).atStartOfDay()
+                            val start = preview?.start ?: maxOf(lane.item.start, day.atStartOfDay())
+                            val end = preview?.end ?: minOf(lane.item.end, midnight)
+                            // Only planned time inside this day can be dragged. The editor changes everything else.
+                            val movable = lane.item.kind == AgendaKind.BLOCK && !lane.item.isDone &&
+                                lane.item.start >= day.atStartOfDay() && lane.item.end <= midnight
+                            val drag = if (movable) {
+                                Modifier.dragInTime(lane.item, day, { preview = it }) { onMoveBlock(lane.item, it) }
+                            } else {
+                                Modifier
+                            }
+                            val from = Duration.between(day.atStartOfDay(), start).toMinutes()
+                            val minutes = Duration.between(start, end).toMinutes()
+                            val width = maxWidth / lane.columns
+                            TimelineItem(
+                                lane.item,
+                                day,
+                                Modifier.offset(x = width * lane.column, y = HourHeight * (from / 60f) + 6.dp)
+                                    .width(width - 4.dp)
+                                    .height((HourHeight * (minutes / 60f)).coerceAtLeast(28.dp))
+                                    .then(drag),
+                                preview,
+                            ) { onOpen(lane.item) }
+                        }
                     }
                 }
             }
@@ -194,8 +225,46 @@ private fun DayTimeline(state: CalendarState, day: LocalDate, onOpen: (AgendaIte
     }
 }
 
+/**
+ * Hold, then drag to move. Starting near the bottom edge changes the end instead. Tapping opens
+ * the editor, where the same times can be set without dragging.
+ */
 @Composable
-private fun TimelineItem(item: AgendaItem, day: LocalDate, modifier: Modifier, onOpen: () -> Unit) {
+private fun Modifier.dragInTime(
+    item: AgendaItem,
+    day: LocalDate,
+    onPreview: (Slot?) -> Unit,
+    onMove: (Slot) -> Unit,
+): Modifier {
+    val feedback = LocalHapticFeedback.current
+    val move by rememberUpdatedState(onMove)
+    return pointerInput(item, day) {
+        var resize = false
+        var distance = 0f
+        fun slot() = Slot(item.start, item.end).dragged((distance / HourHeight.toPx() * 60).toLong(), resize, day)
+        detectDragGesturesAfterLongPress(
+            onDragStart = { at ->
+                resize = at.y > size.height - minOf(24.dp.toPx(), size.height / 3f)
+                distance = 0f
+                feedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                onPreview(slot())
+            },
+            onDragCancel = { onPreview(null) },
+            onDragEnd = {
+                val result = slot()
+                onPreview(null)
+                if (result != Slot(item.start, item.end)) move(result)
+            },
+        ) { change, amount ->
+            change.consume()
+            distance += amount.y
+            onPreview(slot())
+        }
+    }
+}
+
+@Composable
+private fun TimelineItem(item: AgendaItem, day: LocalDate, modifier: Modifier, preview: Slot?, onOpen: () -> Unit) {
     val planned = item.kind == AgendaKind.BLOCK
     Surface(
         onClick = onOpen,
@@ -211,7 +280,8 @@ private fun TimelineItem(item: AgendaItem, day: LocalDate, modifier: Modifier, o
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(item.kind.label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            val label = preview?.let { "${formatTime(it.start.toLocalTime())} to ${formatTime(it.end.toLocalTime())}" }
+            Text(label ?: item.kind.label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
         }
     }
 }

@@ -41,18 +41,21 @@ import com.oushnikbhaduri.jivanos.domain.OccurrenceState
 import com.oushnikbhaduri.jivanos.domain.Priority
 import com.oushnikbhaduri.jivanos.domain.Project
 import com.oushnikbhaduri.jivanos.domain.Subtask
+import com.oushnikbhaduri.jivanos.domain.Task
 import com.oushnikbhaduri.jivanos.domain.TaskDateChange
 import com.oushnikbhaduri.jivanos.domain.TaskOccurrence
 import com.oushnikbhaduri.jivanos.domain.describe
 import com.oushnikbhaduri.jivanos.domain.formatDay
 import com.oushnikbhaduri.jivanos.domain.formatFocus
 import com.oushnikbhaduri.jivanos.domain.formatMinutes
+import com.oushnikbhaduri.jivanos.domain.possibleBlockers
 import com.oushnikbhaduri.jivanos.domain.timeText
 import com.oushnikbhaduri.jivanos.ui.ActionIcon
 import com.oushnikbhaduri.jivanos.ui.ChoiceChip
 import com.oushnikbhaduri.jivanos.ui.DateField
 import com.oushnikbhaduri.jivanos.ui.RepeatFields
 import com.oushnikbhaduri.jivanos.ui.SectionLabel
+import com.oushnikbhaduri.jivanos.ui.TextInput
 import com.oushnikbhaduri.jivanos.ui.TimeField
 import com.oushnikbhaduri.jivanos.ui.goals.GoalNames
 import java.time.LocalDate
@@ -71,6 +74,8 @@ fun TaskEditorScreen(
     onReminderAdded: () -> Unit,
     occurrences: List<TaskOccurrence>,
     projects: List<Project>,
+    /** Every task, to choose what this one waits for. */
+    tasks: List<Task>,
     goals: List<Goal>,
     focusedMillis: Long,
     onFocus: () -> Unit,
@@ -126,7 +131,10 @@ fun TaskEditorScreen(
             onOpenBlock = onOpenBlock,
             onReminderAdded = onReminderAdded,
             projects = projects,
-            goals = { GoalNames(goals) },
+            goals = {
+                GoalNames(goals)
+                WaitsFor(task.id, tasks, state.draft.waitsFor) { ids -> onEdit { it.copy(waitsFor = ids) } }
+            },
             focus = { FocusPart(task.estimateMinutes, focusedMillis, onFocus) },
             seriesActions = {
                 if (task.recurrence != null && !state.hasChanges) SeriesActions(occurrences, onSkip, onSeparate)
@@ -346,5 +354,38 @@ private fun SubtaskRow(subtask: Subtask, onChange: (Subtask) -> Unit, onRemove: 
             modifier = Modifier.weight(1f),
         )
         ActionIcon(R.drawable.ic_close, "Remove subtask ${subtask.title}", onRemove)
+    }
+}
+
+/** What must be done first. The task can still be completed at any time. */
+@Composable
+private fun WaitsFor(taskId: String, tasks: List<Task>, chosen: Set<String>, onChange: (Set<String>) -> Unit) {
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    var search by rememberSaveable { mutableStateOf("") }
+    val possible = tasks.possibleBlockers(taskId)
+    val current = tasks.filter { it.id in chosen }
+    if (possible.isEmpty() && current.isEmpty()) return
+    SectionLabel("Waits for")
+    current.forEach { other ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(other.title + if (other.isDone) " (done)" else "", Modifier.weight(1f))
+            ActionIcon(R.drawable.ic_close, "Stop waiting for ${other.title}") { onChange(chosen - other.id) }
+        }
+    }
+    if (!choosing) {
+        OutlinedButton(onClick = { choosing = true }) { Text("Choose a task to finish first") }
+        return
+    }
+    TextInput("Find a task", search) { search = it }
+    val found = possible.filter { it.id !in chosen && it.title.contains(search.trim(), ignoreCase = true) }
+    if (found.isEmpty()) Text("No matching open task")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        found.take(8).forEach { other ->
+            ChoiceChip(other.title, selected = false) {
+                onChange(chosen + other.id)
+                choosing = false
+                search = ""
+            }
+        }
     }
 }

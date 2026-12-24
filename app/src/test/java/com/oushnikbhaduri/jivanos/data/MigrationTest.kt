@@ -96,6 +96,16 @@ class MigrationTest {
     }
 
     @Test
+    fun `journal from version 7 survives the upgrade`() = runBlocking {
+        createOldDatabase(7, "seven.db") {
+            it.execSQL("INSERT INTO journal_entries VALUES ('j', '2026-12-24', 'A thought', '[]', 1, 2, NULL)")
+        }
+        val database = Room.databaseBuilder(context, JivanDatabase::class.java, "seven.db").build()
+        assertEquals("A thought", BackupRepository(database.backupDao()).createBackup().journalEntries.single().text)
+        database.close()
+    }
+
+    @Test
     fun `tasks from version 1 survive the upgrade`() = runBlocking {
         createOldDatabase(1, "old.db") {
             it.execSQL(

@@ -4,6 +4,11 @@ Based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (CR-2026-0011)
+
+- Tasks that wait for other tasks
+- Repeats every few weeks or months, and on a weekday of the month
+
 ### Added (CR-2026-0010)
 
 - Encrypted manual and automatic backups

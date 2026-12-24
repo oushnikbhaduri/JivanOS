@@ -53,6 +53,10 @@ data class Task(
     /** The day in the series that this copy stands for. It stays when only the due date moves. */
     val occurrenceDay: LocalDate? = null,
     val projectId: String? = null,
+    /** IDs of the tasks to finish first. */
+    val waitsFor: Set<String> = emptySet(),
+    /** Titles of those that are still open. */
+    val waitingFor: List<String> = emptyList(),
 ) {
     val isDone: Boolean get() = completedAt != null
 }

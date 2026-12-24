@@ -43,7 +43,7 @@ fun RepeatFields(rule: Recurrence?, start: LocalDate, today: LocalDate, onChange
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RepeatChoice.entries.forEach { choice ->
                 ChoiceChip(choice.label, choice == rule.choice) {
-                    val base = rule?.copy(interval = 1, weekdays = emptySet()) ?: Recurrence(start, Frequency.DAILY)
+                    val base = rule?.copy(interval = 1, weekdays = emptySet(), monthWeek = null) ?: Recurrence(start, Frequency.DAILY)
                     onChange(
                         when (choice) {
                             RepeatChoice.NONE -> null
@@ -61,11 +61,22 @@ fun RepeatFields(rule: Recurrence?, start: LocalDate, today: LocalDate, onChange
         if (rule.frequency == Frequency.WEEKLY) {
             // At least one day stays chosen.
             WeekdayChips(rule.weekdays) { days -> if (days.isNotEmpty()) onChange(rule.copy(weekdays = days)) }
+            WholeNumber("Every how many weeks", rule.interval, 1..52) { onChange(rule.copy(interval = it)) }
         }
         if (rule.choice == RepeatChoice.DAYS) {
-            NumberInput("Days between", rule.interval.toString()) { text ->
-                text.toIntOrNull()?.takeIf { it in 2..365 }?.let { onChange(rule.copy(interval = it)) }
+            WholeNumber("Every how many days", rule.interval, 2..365) { onChange(rule.copy(interval = it)) }
+        }
+        if (rule.frequency == Frequency.MONTHLY) {
+            val week = (start.dayOfMonth - 1) / 7 + 1
+            val isLast = start.dayOfMonth + 7 > start.lengthOfMonth()
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOfNotNull(week.takeIf { it <= 4 }, Recurrence.LAST_WEEK.takeIf { isLast }).let { listOf(null) + it }
+                    .forEach { choice ->
+                        val option = rule.copy(start = start, monthWeek = choice)
+                        ChoiceChip("On ${option.monthDayName()}", choice == rule.monthWeek) { onChange(option) }
+                    }
             }
+            WholeNumber("Every how many months", rule.interval, 1..24) { onChange(rule.copy(interval = it)) }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ChoiceChip("No end", rule.until == null && rule.count == null) {
@@ -80,9 +91,7 @@ fun RepeatFields(rule: Recurrence?, start: LocalDate, today: LocalDate, onChange
             DateField("Last day", rule.until, today) { onChange(rule.copy(until = maxOf(it, start))) }
         }
         if (rule.count != null) {
-            NumberInput("Number of times", rule.count.toString()) { text ->
-                text.toIntOrNull()?.takeIf { it > 0 }?.let { onChange(rule.copy(count = it)) }
-            }
+            WholeNumber("Number of times", rule.count, 1..9999) { onChange(rule.copy(count = it)) }
         }
     }
 }

@@ -15,6 +15,7 @@ import com.oushnikbhaduri.jivanos.data.FocusRepository
 import com.oushnikbhaduri.jivanos.data.GoalRepository
 import com.oushnikbhaduri.jivanos.data.HabitRepository
 import com.oushnikbhaduri.jivanos.data.JivanDatabase
+import com.oushnikbhaduri.jivanos.data.PlanningRepository
 import com.oushnikbhaduri.jivanos.data.ProjectRepository
 import com.oushnikbhaduri.jivanos.data.ReflectionRepository
 import com.oushnikbhaduri.jivanos.data.TaskRepository
@@ -55,6 +56,7 @@ class AppContainer(private val context: Context, val vault: PasswordVault) {
 
     val tasks = TaskRepository(database.taskDao())
     val calendar = CalendarRepository(database.calendarDao())
+    val planning = PlanningRepository(database.planningDao())
     val backups = BackupRepository(database.backupDao())
     val habits = HabitRepository(database.habitDao())
     val projects = ProjectRepository(database.projectDao())

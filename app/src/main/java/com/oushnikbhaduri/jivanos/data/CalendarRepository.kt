@@ -1,12 +1,16 @@
 package com.oushnikbhaduri.jivanos.data
 
 import com.oushnikbhaduri.jivanos.domain.CalendarEvent
+import com.oushnikbhaduri.jivanos.domain.Placement
 import com.oushnikbhaduri.jivanos.domain.Recurrence
 import com.oushnikbhaduri.jivanos.domain.Reminder
 import com.oushnikbhaduri.jivanos.domain.ReminderOwner
 import com.oushnikbhaduri.jivanos.domain.ReminderTime
+import com.oushnikbhaduri.jivanos.domain.Slot
 import com.oushnikbhaduri.jivanos.domain.TimeBlock
+import com.oushnikbhaduri.jivanos.domain.toMillis
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -47,6 +51,27 @@ class CalendarRepository(
             recurrence = event.recurrence?.encode(),
         )
         dao.saveEvent(row, reminderChanges(ReminderOwner.EVENT, event.id, reminders, time))
+    }
+
+    /** Adds all of a template's lines together, and returns the way to undo it. */
+    suspend fun addPlacements(placements: List<Placement>, zone: ZoneId): suspend () -> Unit {
+        val time = now()
+        val rows = placements.map {
+            EventEntity(
+                UUID.randomUUID().toString(), it.item.title, "", it.item.category, false, null, null,
+                it.slot.start.toMillis(zone), it.slot.end.toMillis(zone), zone.id, time, time, null,
+            )
+        }
+        dao.upsertEvents(rows)
+        return { dao.deleteEvents(rows.map { it.id }, now()) }
+    }
+
+    /** Moves planned time and returns the way to undo it. Its reminders move along. */
+    suspend fun moveBlock(id: String, slot: Slot, zone: ZoneId): (suspend () -> Unit)? {
+        val before = findBlock(id) ?: return null
+        val reminders = reminderTimes(ReminderOwner.BLOCK, id)
+        saveBlock(before.copy(startAt = slot.start.toMillis(zone), endAt = slot.end.toMillis(zone)), reminders)
+        return { saveBlock(before, reminders) }
     }
 
     fun observeSkips(): Flow<Set<Pair<String, LocalDate>>> =

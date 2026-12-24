@@ -2,9 +2,9 @@
 
 > **Document Focus:** Behaviour of tasks in v0.1  
 > **Authority:** [`sad.md`](../../../sad.md) Section 4  
-> **Current Version:** `v1.3.0`  
+> **Current Version:** `v1.4.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0006`](../../changes/CR-2026-0006-v0.4-dhyana-and-projects.md)  
+> **Associated CR:** [`CR-2026-0011`](../../changes/CR-2026-0011-v1.1-smart-planning.md)  
 > **Status:** `Active`  
 
 Karya captures, organises and completes tasks. Projects, repetition, time blocks and dependencies come in later versions.
@@ -64,6 +64,12 @@ Completing a task that does not repeat leaves its subtasks unchanged.
 
 Home shows the date, quick capture, the next activity, what is later today, today's tasks, and small counts for today, done today and inbox.
 
+### Smart planning (v1.1)
+
+- A task can wait for others. It is marked while they are open, and can still be completed.
+- Circular links are refused. A repeating task cannot be waited for, because it is never finished.
+- Repeats can use every few weeks or months, or a weekday such as the last Friday.
+
 ---
 
 ## Revision History
@@ -75,3 +81,4 @@ Home shows the date, quick capture, the next activity, what is later today, toda
 | `v1.1.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0004 | Added deferring, date history and due-day reminders. |
 | `v1.2.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0005 | Added repeating tasks. |
 | `v1.3.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0006 | Added projects and focused time. |
+| `v1.4.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0011 | Added waiting tasks and more repeats. |

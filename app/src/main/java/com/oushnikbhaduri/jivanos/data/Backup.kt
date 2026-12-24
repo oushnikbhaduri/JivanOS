@@ -1,6 +1,7 @@
 package com.oushnikbhaduri.jivanos.data
 
 import com.oushnikbhaduri.jivanos.domain.Recurrence
+import com.oushnikbhaduri.jivanos.domain.wouldLoop
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
@@ -41,6 +42,11 @@ data class Backup(
     // Added in version 7.
     val reflections: List<ReflectionEntity> = emptyList(),
     val journalEntries: List<JournalEntryEntity> = emptyList(),
+    // Added in version 8.
+    val workingHours: List<WorkingHoursEntity> = emptyList(),
+    val planTemplates: List<PlanTemplateEntity> = emptyList(),
+    val planTemplateItems: List<PlanTemplateItemEntity> = emptyList(),
+    val taskLinks: List<TaskLinkEntity> = emptyList(),
 ) {
     val visibleTaskCount: Int get() = tasks.count { it.deletedAt == null }
     val visibleEventCount: Int get() = events.count { it.deletedAt == null }
@@ -54,7 +60,7 @@ data class Backup(
 
     companion object {
         const val FORMAT = "jivanos-backup"
-        const val VERSION = 7
+        const val VERSION = 8
     }
 }
 
@@ -93,7 +99,8 @@ object BackupCodec {
             backup.hasValidFocus() &&
             backup.hasValidUsage() &&
             backup.hasValidGoals() &&
-            backup.hasValidReflections()
+            backup.hasValidReflections() &&
+            backup.hasValidPlanning(taskIds)
         if (!consistent) throw BackupException("This backup is damaged, so nothing was changed.")
         return backup
     }
@@ -125,6 +132,27 @@ object BackupCodec {
             reflections.all { it.day.isDateOrNull() } &&
             journalEntries.map { it.id }.toSet().size == journalEntries.size &&
             journalEntries.all { it.day.isDateOrNull() }
+
+    private fun Backup.hasValidPlanning(taskIds: Set<String>): Boolean {
+        val templateIds = planTemplates.map { it.id }.toSet()
+        val links = taskLinks.filter { it.deletedAt == null }
+        val waits = links.groupBy({ it.taskId }, { it.dependsOnId }).mapValues { it.value.toSet() }
+        return listOf(
+            workingHours.map { it.id }, workingHours.map { it.weekday }, planTemplates.map { it.id },
+            planTemplateItems.map { it.id }, taskLinks.map { it.id },
+        ).all { it.toSet().size == it.size } &&
+            workingHours.all { row ->
+                DayOfWeek.entries.any { it.name == row.weekday } &&
+                    row.startMinute >= 0 && row.endMinute in row.startMinute + 1..1440
+            } &&
+            planTemplates.all { it.name.isNotBlank() && (it.days == 1 || it.days == 7) } &&
+            planTemplateItems.all {
+                it.templateId in templateIds && it.title.isNotBlank() && it.dayOffset in 0..6 &&
+                    it.startMinute in 0..1439 && it.minutes > 0
+            } &&
+            taskLinks.all { it.taskId in taskIds && it.dependsOnId in taskIds } &&
+            links.none { wouldLoop(waits, it.taskId, it.dependsOnId) }
+    }
 
     private fun Backup.hasValidGoals(): Boolean {
         val goalIds = goals.map { it.id }.toSet()

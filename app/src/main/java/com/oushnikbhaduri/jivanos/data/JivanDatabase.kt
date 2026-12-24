@@ -153,6 +153,12 @@ interface TaskDao {
     @Query("SELECT * FROM task_occurrences WHERE deletedAt IS NULL")
     fun observeOccurrences(): Flow<List<TaskOccurrenceEntity>>
 
+    @Query("SELECT * FROM task_links WHERE deletedAt IS NULL")
+    fun observeLinks(): Flow<List<TaskLinkEntity>>
+
+    @Upsert
+    suspend fun upsertLinks(links: List<TaskLinkEntity>)
+
     /** Moves a repeating task on and records what happened to the days before. */
     @Transaction
     suspend fun saveSeries(
@@ -197,8 +203,12 @@ interface TaskDao {
         GoalLinkEntity::class,
         ReflectionEntity::class,
         JournalEntryEntity::class,
+        WorkingHoursEntity::class,
+        PlanTemplateEntity::class,
+        PlanTemplateItemEntity::class,
+        TaskLinkEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
     // These versions only add tables and optional columns, so Room can write the steps itself.
     autoMigrations = [
@@ -208,6 +218,7 @@ interface TaskDao {
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7),
+        AutoMigration(from = 7, to = 8),
     ],
 )
 @TypeConverters(Converters::class)
@@ -220,5 +231,6 @@ abstract class JivanDatabase : RoomDatabase() {
     abstract fun usageDao(): UsageDao
     abstract fun goalDao(): GoalDao
     abstract fun reflectionDao(): ReflectionDao
+    abstract fun planningDao(): PlanningDao
     abstract fun backupDao(): BackupDao
 }

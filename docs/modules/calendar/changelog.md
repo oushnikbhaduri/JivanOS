@@ -4,6 +4,12 @@ Based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (CR-2026-0011)
+
+- Working hours and free-time suggestions
+- Day and week templates
+- Move and resize planned time by dragging
+
 ### Added (CR-2026-0010)
 
 - Week view

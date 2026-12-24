@@ -64,6 +64,7 @@ fun Task.summary(today: LocalDate): String = buildList {
     estimateMinutes?.let { add(formatMinutes(it)) }
     if (subtasks.isNotEmpty()) add("${subtasks.count { it.isDone }}/${subtasks.size} subtasks")
     recurrence?.let { add(it.describe()) }
+    if (waitingFor.isNotEmpty() && !isDone) add("Waiting for ${waitingFor.joinToString()}")
     category?.let { add(it) }
 }.joinToString(" · ")
 

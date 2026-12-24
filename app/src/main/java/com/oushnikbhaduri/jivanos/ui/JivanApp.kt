@@ -75,6 +75,8 @@ import com.oushnikbhaduri.jivanos.ui.habits.HabitEditorScreen
 import com.oushnikbhaduri.jivanos.ui.habits.HabitEditorViewModel
 import com.oushnikbhaduri.jivanos.ui.habits.HabitsScreen
 import com.oushnikbhaduri.jivanos.ui.habits.HabitsViewModel
+import com.oushnikbhaduri.jivanos.ui.planning.PlanningScreen
+import com.oushnikbhaduri.jivanos.ui.planning.PlanningViewModel
 import com.oushnikbhaduri.jivanos.ui.projects.ProjectEditorScreen
 import com.oushnikbhaduri.jivanos.ui.projects.ProjectScreen
 import com.oushnikbhaduri.jivanos.ui.projects.ProjectsScreen
@@ -120,7 +122,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
     val route = navigation.currentBackStackEntryAsState().value?.destination?.route
     val tasksViewModel = viewModel { TasksViewModel(container.tasks, container.messenger) }
     val tasks by tasksViewModel.state.collectAsStateWithLifecycle()
-    val calendarViewModel = viewModel { CalendarViewModel(container.calendar, container.tasks) }
+    val calendarViewModel = viewModel { CalendarViewModel(container.calendar, container.tasks, container.messenger) }
     val calendar by calendarViewModel.state.collectAsStateWithLifecycle()
     val habitsViewModel = viewModel { HabitsViewModel(container.habits, container.messenger) }
     val habits by habitsViewModel.state.collectAsStateWithLifecycle()
@@ -311,8 +313,19 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                 ProjectEditorScreen(project, tasks.today, { projectsViewModel.save(it, close) }, close)
             }
             composable(Tab.CALENDAR.route) {
-                CalendarScreen(calendar, calendarDay, { calendarDay = it }, openItem) {
-                    navigation.navigate("reminders") { launchSingleTop = true }
+                CalendarScreen(
+                    calendar, calendarDay, { calendarDay = it }, openItem, calendarViewModel::moveBlock,
+                    onOpenPlanning = { open("planning") },
+                    onOpenReminders = { open("reminders") },
+                )
+            }
+            composable("planning") {
+                val planning = viewModel {
+                    PlanningViewModel(container.planning, container.calendar, container.messenger)
+                }
+                val state by planning.state.collectAsStateWithLifecycle()
+                PlanningScreen(state, calendar.agenda, calendarDay, tasks.today, planning) {
+                    navigation.popBackStack("planning", inclusive = true)
                 }
             }
             composable("reminders") {
@@ -339,7 +352,8 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                 )
                 val editor = viewModel {
                     PlanEditorViewModel(
-                        target, container.calendar, container.tasks, container.messenger, createSavedStateHandle(),
+                        target, container.calendar, container.tasks, container.planning, container.messenger,
+                        createSavedStateHandle(),
                     )
                 }
                 val state by editor.state.collectAsStateWithLifecycle()
@@ -491,6 +505,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     dateChanges = dateChanges,
                     occurrences = occurrences,
                     projects = projects,
+                    tasks = tasks.tasks,
                     goals = goals.linkedTo(LinkType.TASK, taskId),
                     focusedMillis = focus.sessions.focusedOnTask(taskId, focus.now),
                     onFocus = { openFocus(taskId) },
