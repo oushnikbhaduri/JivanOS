@@ -4,6 +4,11 @@ Based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (CR-2026-0006)
+
+- Projects with their own page and progress count
+- Focused time beside the estimate
+
 ### Added (CR-2026-0005)
 
 - Repeating tasks. Finishing one occurrence opens the next

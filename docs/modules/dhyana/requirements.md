@@ -2,10 +2,10 @@
 
 > **Document Focus:** Behaviour of Dhyana  
 > **Authority:** [`sad.md`](../../../sad.md) Section 4  
-> **Current Version:** `v1.0.0`  
+> **Current Version:** `v1.0.1`  
 > **Last Updated:** `2026-12-24`  
 > **Associated CR:** [`CR-2026-0006`](../../changes/CR-2026-0006-v0.4-dhyana-and-projects.md)  
-> **Status:** `Proposed`  
+> **Status:** `Active`  
 
 Dhyana times focus and records real effort.
 
@@ -33,3 +33,4 @@ App blocking and cross-device timers.
 | Version | Date | Author / Agent | Associated CR | Summary of Changes |
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0006 | Initial proposal. |
+| `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0006 | Marked active after authorization and implementation. |

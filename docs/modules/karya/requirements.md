@@ -2,9 +2,9 @@
 
 > **Document Focus:** Behaviour of tasks in v0.1  
 > **Authority:** [`sad.md`](../../../sad.md) Section 4  
-> **Current Version:** `v1.2.0`  
+> **Current Version:** `v1.3.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0005`](../../changes/CR-2026-0005-v0.3-abhyasa-and-repetition.md)  
+> **Associated CR:** [`CR-2026-0006`](../../changes/CR-2026-0006-v0.4-dhyana-and-projects.md)  
 > **Status:** `Active`  
 
 Karya captures, organises and completes tasks. Projects, repetition, time blocks and dependencies come in later versions.
@@ -54,6 +54,9 @@ Overdue tasks come first in Today, then higher priority. Lists update when the d
 - **KR-14:** Finishing or skipping handles one occurrence and opens the next with its subtasks undone.
 - **KR-15:** When later occurrences have come, only the latest stays open. Passed days are remembered without blame.
 - **KR-16:** One occurrence can become a separate task.
+- **KR-17:** Create, edit, archive and delete projects with a name, description, dates and status. A task can belong to one project.
+- **KR-18:** Archiving or deleting a project never changes its tasks.
+- **KR-19:** Show focused time beside the estimate.
 
 Completing a task that does not repeat leaves its subtasks unchanged.
 
@@ -71,3 +74,4 @@ Home shows the date, quick capture, the next activity, what is later today, toda
 | `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | Marked active after authorization and implementation. |
 | `v1.1.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0004 | Added deferring, date history and due-day reminders. |
 | `v1.2.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0005 | Added repeating tasks. |
+| `v1.3.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0006 | Added projects and focused time. |

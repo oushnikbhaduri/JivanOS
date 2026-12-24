@@ -4,4 +4,8 @@ Based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-Nothing implemented yet. Proposed in CR-2026-0006.
+### Added (CR-2026-0006)
+
+- Focus and break timer that survives closing the app and restarting
+- Sessions linked to tasks and projects, with interruptions
+- Focused time by day, week and task
