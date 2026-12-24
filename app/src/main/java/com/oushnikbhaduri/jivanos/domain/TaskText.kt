@@ -1,0 +1,46 @@
+package com.oushnikbhaduri.jivanos.domain
+
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+private val shortDate = DateTimeFormatter.ofPattern("EEE d MMM")
+private val shortDateWithYear = DateTimeFormatter.ofPattern("d MMM yyyy")
+
+fun formatDay(date: LocalDate, today: LocalDate): String = when (date) {
+    today -> "today"
+    today.plusDays(1) -> "tomorrow"
+    today.minusDays(1) -> "yesterday"
+    else -> date.format(if (date.year == today.year) shortDate else shortDateWithYear)
+}
+
+fun formatMinutes(minutes: Int): String {
+    val hours = minutes / 60
+    val rest = minutes % 60
+    return when {
+        hours == 0 -> "$rest min"
+        rest == 0 -> "$hours h"
+        else -> "$hours h $rest min"
+    }
+}
+
+/** The line under a task title. Overdue is written out, so colour is never the only sign. */
+fun Task.summary(today: LocalDate): String = buildList {
+    val due = dueDate
+    val start = startDate
+    if (due != null) {
+        val prefix = if (isOverdueOn(today)) "Overdue, was due" else "Due"
+        add("$prefix ${formatDay(due, today)}")
+    }
+    if (start != null && (due == null || start > today)) {
+        add("${if (start > today) "Starts" else "Started"} ${formatDay(start, today)}")
+    }
+    estimateMinutes?.let { add(formatMinutes(it)) }
+    if (subtasks.isNotEmpty()) add("${subtasks.count { it.isDone }}/${subtasks.size} subtasks")
+    category?.let { add(it) }
+}.joinToString(" · ")
+
+/** Turns "maths, exam, Maths" into [maths, exam]. */
+fun parseTags(text: String): List<String> = text.split(",")
+    .map { it.trim().removePrefix("#") }
+    .filter { it.isNotEmpty() }
+    .distinctBy { it.lowercase() }
