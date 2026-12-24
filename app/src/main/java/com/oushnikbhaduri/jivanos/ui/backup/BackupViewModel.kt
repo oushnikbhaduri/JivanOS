@@ -33,8 +33,8 @@ class BackupViewModel(
     private val mutableState = MutableStateFlow(BackupState())
     val state = mutableState.asStateFlow()
 
-    fun export(uri: Uri) = run("The backup could not be saved. Try another folder.") {
-        val backup = repository.createBackup()
+    fun export(uri: Uri, withUsage: Boolean) = run("The backup could not be saved. Try another folder.") {
+        val backup = repository.createBackup(withUsage)
         withContext(Dispatchers.IO) {
             // "wt" empties an existing file first, so no old text is left at the end.
             val output = files.openOutputStream(uri, "wt") ?: throw IOException("No output stream")

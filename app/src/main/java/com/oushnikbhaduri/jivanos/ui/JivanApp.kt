@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
@@ -78,6 +79,9 @@ import com.oushnikbhaduri.jivanos.ui.tasks.TaskEditorViewModel
 import com.oushnikbhaduri.jivanos.ui.tasks.TasksViewModel
 import com.oushnikbhaduri.jivanos.ui.theme.Ivory
 import com.oushnikbhaduri.jivanos.ui.theme.Maroon
+import com.oushnikbhaduri.jivanos.ui.usage.UsageScreen
+import com.oushnikbhaduri.jivanos.ui.usage.UsageViewModel
+import com.oushnikbhaduri.jivanos.usage.UsageAlarms
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -151,6 +155,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
             ReminderOwner.TASK.name -> openTask(target.id)
             ReminderOwner.HABIT.name -> openHabit(target.id)
             FocusAlarms.TARGET -> openFocus()
+            UsageAlarms.TARGET -> open("usage")
         }
     }
 
@@ -333,7 +338,19 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                 )
             }
             composable(Tab.INSIGHTS.route) {
-                PlannedScreen("Insights", "Atmachintan: reflection and summaries", "Arrives in v0.7")
+                InsightsScreen { open("usage") }
+            }
+            composable("usage") {
+                val usageViewModel = viewModel { UsageViewModel(container.usage, container.messenger) }
+                val usage by usageViewModel.state.collectAsStateWithLifecycle()
+                UsageScreen(
+                    state = usage,
+                    today = tasks.today,
+                    onRefresh = usageViewModel::refresh,
+                    onSetLimit = usageViewModel::setLimit,
+                    onLimitSaved = askForNotifications,
+                    onClose = { navigation.popBackStack("usage", inclusive = true) },
+                )
             }
             composable("task/{taskId}") { entry ->
                 val taskId = entry.arguments?.getString("taskId").orEmpty()
@@ -466,9 +483,10 @@ private fun TabLabel(text: String) {
 }
 
 @Composable
-private fun PlannedScreen(title: String, subtitle: String, version: String) {
-    Column(Modifier.padding(horizontal = 20.dp)) {
-        ScreenHeader(title, subtitle)
-        EmptyNote(version, "This part of JivanOS is planned and not built yet.")
+private fun InsightsScreen(onOpenUsage: () -> Unit) {
+    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        ScreenHeader("Insights", "Atmachintan: look back calmly")
+        LinkCard("Screen time", "Sanyam: time in each app, and gentle limits", onOpenUsage)
+        EmptyNote("Reflection arrives in v0.7", "Morning intention, journal and weekly summaries.")
     }
 }

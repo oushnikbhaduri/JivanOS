@@ -103,6 +103,26 @@ fun PaperCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
     )
 }
 
+/** A card that opens another screen. */
+@Composable
+fun LinkCard(title: String, subtitle: String, onOpen: () -> Unit) {
+    Card(
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
 @Composable
 fun EmptyNote(title: String, hint: String) {
     PaperCard(Modifier.fillMaxWidth()) {

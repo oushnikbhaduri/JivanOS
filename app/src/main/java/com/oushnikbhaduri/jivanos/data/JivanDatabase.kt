@@ -190,14 +190,17 @@ interface TaskDao {
         ProjectEntity::class,
         FocusSessionEntity::class,
         FocusEventEntity::class,
+        DailyUsageEntity::class,
+        AppLimitEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
     // These versions only add tables and optional columns, so Room can write the steps itself.
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5),
     ],
 )
 @TypeConverters(Converters::class)
@@ -207,5 +210,6 @@ abstract class JivanDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
     abstract fun projectDao(): ProjectDao
     abstract fun focusDao(): FocusDao
+    abstract fun usageDao(): UsageDao
     abstract fun backupDao(): BackupDao
 }

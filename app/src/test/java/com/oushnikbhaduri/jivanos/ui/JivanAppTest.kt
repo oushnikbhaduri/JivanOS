@@ -19,6 +19,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.oushnikbhaduri.jivanos.JivanApplication
 import com.oushnikbhaduri.jivanos.MainActivity
 import com.oushnikbhaduri.jivanos.data.BackupCodec
+import com.oushnikbhaduri.jivanos.data.DailyUsageEntity
+import com.oushnikbhaduri.jivanos.domain.AppLimit
 import com.oushnikbhaduri.jivanos.domain.CalendarEvent
 import com.oushnikbhaduri.jivanos.domain.Frequency
 import com.oushnikbhaduri.jivanos.domain.Habit
@@ -172,7 +174,7 @@ class JivanAppTest {
         val file = File(compose.activity.cacheDir, "backup.json").apply { writeText("old text ".repeat(1_000)) }
         val uri = Uri.fromFile(file)
 
-        compose.runOnUiThread { viewModel.export(uri) }
+        compose.runOnUiThread { viewModel.export(uri, true) }
         waitFor { viewModel.state.value.message != null }
         assertEquals("Backup saved and checked: 1 task, 0 events and 0 habits.", viewModel.state.value.message)
         assertEquals("Precious", BackupCodec.decode(file.readText()).tasks.single().title)
@@ -196,7 +198,7 @@ class JivanAppTest {
         assertEquals(PackageManager.PERMISSION_DENIED, context.checkSelfPermission(Manifest.permission.INTERNET))
         val requested = context.packageManager
             .getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
-        val expected = listOf("POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "USE_EXACT_ALARM", "SCHEDULE_EXACT_ALARM")
+        val expected = listOf("POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "USE_EXACT_ALARM", "SCHEDULE_EXACT_ALARM", "PACKAGE_USAGE_STATS")
         val android = requested.filter { it.startsWith("android.permission.") }.map { it.substringAfterLast('.') }
         assertTrue(android.toString(), expected.containsAll(android))
     }
@@ -399,6 +401,24 @@ class JivanAppTest {
         compose.onNodeWithContentDescription("Outline done").performClick()
         waitForText("1 of 1 tasks done")
         screenshot("17-project")
+    }
+
+    @Test
+    fun `screen time explains access and shows saved days`() {
+        compose.onNodeWithText("Insights").performClick()
+        compose.onNodeWithText("Screen time").performClick()
+        waitForText("See where your screen time goes")
+        screenshot("18-usage-access")
+        val rows = listOf("com.example.chat" to 95, "com.example.video" to 48, "com.example.maps" to 12).map { (app, minutes) ->
+            DailyUsageEntity(app, today.toString(), app, minutes * 60_000L, false, 1, 1, null)
+        }
+        runBlocking {
+            container.backups.restore(container.backups.createBackup().copy(dailyUsage = rows))
+            container.usage.setLimit("com.example.chat", AppLimit("com.example.chat", 90, 60))
+        }
+        waitForText("2 h 35 min")
+        waitForText("Limit reached of 1 h 30 min")
+        screenshot("19-usage")
     }
 
     @Test

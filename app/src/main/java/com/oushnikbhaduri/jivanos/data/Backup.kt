@@ -31,6 +31,9 @@ data class Backup(
     val projects: List<ProjectEntity> = emptyList(),
     val focusSessions: List<FocusSessionEntity> = emptyList(),
     val focusEvents: List<FocusEventEntity> = emptyList(),
+    // Added in version 5.
+    val dailyUsage: List<DailyUsageEntity> = emptyList(),
+    val appLimits: List<AppLimitEntity> = emptyList(),
 ) {
     val visibleTaskCount: Int get() = tasks.count { it.deletedAt == null }
     val visibleEventCount: Int get() = events.count { it.deletedAt == null }
@@ -44,7 +47,7 @@ data class Backup(
 
     companion object {
         const val FORMAT = "jivanos-backup"
-        const val VERSION = 4
+        const val VERSION = 5
     }
 }
 
@@ -80,7 +83,8 @@ object BackupCodec {
             backup.subtasks.all { it.title.isNotBlank() } &&
             backup.hasValidCalendar(taskIds) &&
             backup.hasValidHabits(taskIds) &&
-            backup.hasValidFocus()
+            backup.hasValidFocus() &&
+            backup.hasValidUsage()
         if (!consistent) throw BackupException("This backup is damaged, so nothing was changed.")
         return backup
     }
@@ -105,6 +109,14 @@ object BackupCodec {
             timeBlocks.all { it.taskId in taskIds && it.endAt > it.startAt && it.zone.isZone() } &&
             reminders.all { it.isValid() }
     }
+
+    private fun Backup.hasValidUsage(): Boolean =
+        dailyUsage.map { it.day to it.app }.toSet().size == dailyUsage.size &&
+            dailyUsage.all { it.day.isDateOrNull() && it.app.isNotBlank() && it.millis in 0..MAX_DAY_MILLIS } &&
+            appLimits.map { it.app }.toSet().size == appLimits.size &&
+            appLimits.all { it.deletedAt != null || (it.minutes > 0 && it.warnMinutes in 0..it.minutes) }
+
+    private const val MAX_DAY_MILLIS = 25 * 60 * 60_000L
 
     private fun Backup.hasValidFocus(): Boolean {
         val sessionIds = focusSessions.map { it.id }.toSet()
