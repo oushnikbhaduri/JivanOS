@@ -54,6 +54,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private val monthName = DateTimeFormatter.ofPattern("MMMM yyyy")
+private val shortDay = DateTimeFormatter.ofPattern("d MMM")
 
 @Composable
 fun InsightsScreen(
@@ -104,7 +105,7 @@ fun InsightsScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             ActionIcon(R.drawable.ic_previous, "Earlier") { back++ }
             Text(
-                if (monthly) from.format(monthName) else "${formatDay(from, LocalDate.MIN).substringBeforeLast(' ')} to ${formatDay(to, LocalDate.MIN)}",
+                if (monthly) from.format(monthName) else "${from.format(shortDay)} to ${to.format(shortDay)}",
                 Modifier.weight(1f),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleMedium,
