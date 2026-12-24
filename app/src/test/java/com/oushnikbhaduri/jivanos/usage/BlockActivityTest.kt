@@ -34,7 +34,26 @@ class BlockActivityTest {
     private val app = ApplicationProvider.getApplicationContext<JivanApplication>()
 
     @Test
+    fun `the screen closes when focus ends`() {
+        app.container.blocker.setEnabled(true)
+        runBlocking { app.container.focus.start(25, 5, null, null) }
+        ActivityScenario.launch<BlockActivity>(BlockActivity.intent(app, "chat", BlockReason.FOCUS)).use { scenario ->
+            lateinit var activity: BlockActivity
+            scenario.onActivity { activity = it }
+            ShadowLooper.idleMainLooper()
+            assertEquals(false, activity.isFinishing)
+            runBlocking { app.container.focus.cancel() }
+            compose.waitUntil(10_000) {
+                ShadowLooper.idleMainLooper()
+                activity.isFinishing
+            }
+        }
+    }
+
+    @Test
     fun `the wait comes before opening anyway and the choice is recorded`() {
+        app.container.blocker.setEnabled(true)
+        runBlocking { app.container.focus.start(25, 5, null, null) }
         ActivityScenario.launch<BlockActivity>(BlockActivity.intent(app, "chat", BlockReason.FOCUS)).use { scenario ->
             lateinit var activity: BlockActivity
             scenario.onActivity { activity = it }

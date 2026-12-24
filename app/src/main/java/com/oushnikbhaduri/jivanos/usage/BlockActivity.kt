@@ -9,14 +9,21 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.lifecycleScope
 import com.oushnikbhaduri.jivanos.JivanApplication
 import com.oushnikbhaduri.jivanos.domain.BlockReason
+import com.oushnikbhaduri.jivanos.domain.isFocusing
 import com.oushnikbhaduri.jivanos.ui.theme.JivanTheme
 import com.oushnikbhaduri.jivanos.ui.usage.BlockScreen
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** The calm screen over a blocked app. Android's own home and back always leave it. */
 class BlockActivity : ComponentActivity() {
+    private var waitingForEnd: Job? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
@@ -37,6 +44,14 @@ class BlockActivity : ComponentActivity() {
             return
         }
         val container = (application as JivanApplication).container
+        waitingForEnd?.cancel()
+        waitingForEnd = lifecycleScope.launch {
+            // Closes by itself when focus ends or blocking is turned off somewhere else.
+            combine(container.blocker.enabled, container.focus.observeSessions()) { on, sessions ->
+                on && (reason == BlockReason.LIMIT || sessions.isFocusing(System.currentTimeMillis()))
+            }.first { applies -> !applies }
+            finish()
+        }
         setContent {
             JivanTheme {
                 BackHandler { goHome() }
