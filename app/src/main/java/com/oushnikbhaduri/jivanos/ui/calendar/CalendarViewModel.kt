@@ -4,8 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.oushnikbhaduri.jivanos.data.CalendarRepository
 import com.oushnikbhaduri.jivanos.data.TaskRepository
-import com.oushnikbhaduri.jivanos.domain.AgendaItem
-import com.oushnikbhaduri.jivanos.domain.buildAgenda
+import com.oushnikbhaduri.jivanos.domain.Agenda
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.coroutines.delay
@@ -16,7 +15,7 @@ import kotlinx.coroutines.flow.stateIn
 
 data class CalendarState(
     val now: LocalDateTime,
-    val items: List<AgendaItem> = emptyList(),
+    val agenda: Agenda = Agenda(),
     val loaded: Boolean = false,
 )
 
@@ -30,11 +29,12 @@ class CalendarViewModel(calendar: CalendarRepository, tasks: TaskRepository) : V
     }
 
     val state = combine(
-        calendar.observeEvents(),
-        calendar.observeBlocks(),
-        tasks.observeTasks(),
+        combine(
+            calendar.observeEvents(),
+            calendar.observeBlocks(),
+            tasks.observeTasks(),
+            calendar.observeSkips(),
+        ) { events, blocks, taskList, skips -> Agenda(events, blocks, taskList, skips, ZoneId.systemDefault()) },
         clock,
-    ) { events, blocks, taskList, now ->
-        CalendarState(now, buildAgenda(events, blocks, taskList, ZoneId.systemDefault()), loaded = true)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CalendarState(LocalDateTime.now()))
+    ) { agenda, now -> CalendarState(now, agenda, loaded = true) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CalendarState(LocalDateTime.now()))
 }

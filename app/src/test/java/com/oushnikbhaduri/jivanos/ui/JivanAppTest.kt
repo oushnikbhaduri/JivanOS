@@ -20,7 +20,13 @@ import com.oushnikbhaduri.jivanos.JivanApplication
 import com.oushnikbhaduri.jivanos.MainActivity
 import com.oushnikbhaduri.jivanos.data.BackupCodec
 import com.oushnikbhaduri.jivanos.domain.CalendarEvent
+import com.oushnikbhaduri.jivanos.domain.Frequency
+import com.oushnikbhaduri.jivanos.domain.Habit
+import com.oushnikbhaduri.jivanos.domain.HabitEntry
+import com.oushnikbhaduri.jivanos.domain.HabitSchedule
 import com.oushnikbhaduri.jivanos.domain.Priority
+import com.oushnikbhaduri.jivanos.domain.Recurrence
+import com.oushnikbhaduri.jivanos.domain.ScheduleKind
 import com.oushnikbhaduri.jivanos.domain.Subtask
 import com.oushnikbhaduri.jivanos.domain.Task
 import com.oushnikbhaduri.jivanos.domain.TimeBlock
@@ -168,7 +174,7 @@ class JivanAppTest {
 
         compose.runOnUiThread { viewModel.export(uri) }
         waitFor { viewModel.state.value.message != null }
-        assertEquals("Backup saved and checked: 1 task and 0 events.", viewModel.state.value.message)
+        assertEquals("Backup saved and checked: 1 task, 0 events and 0 habits.", viewModel.state.value.message)
         assertEquals("Precious", BackupCodec.decode(file.readText()).tasks.single().title)
 
         runBlocking { container.backups.createBackup().tasks.forEach { container.tasks.setDeleted(it.id, true) } }
@@ -280,6 +286,80 @@ class JivanAppTest {
         compose.onNodeWithContentDescription("Reminder settings").performClick()
         waitForText("Test on this phone")
         screenshot("11-reminders")
+    }
+
+    private fun addSampleHabits() = runBlocking {
+        val daily = HabitSchedule(today, ScheduleKind.DAILY)
+        suspend fun add(name: String, unit: String, minimum: Int, ideal: Int?, routine: String, schedule: HabitSchedule = daily) {
+            container.habits.save(Habit(name, name, unit, minimum, ideal, routine), schedule, today.minusDays(20))
+            (1L..6L).filter { it != 4L }.map(today::minusDays).forEach { container.habits.record(name, it, HabitEntry(it, minimum)) }
+        }
+        add("Read", "pages", 10, 30, "Morning")
+        add("Stretch", "minutes", 5, null, "Morning")
+        add("Evening walk", "minutes", 15, 40, "Evening", HabitSchedule(today, ScheduleKind.TIMES_PER_WEEK, timesPerWeek = 7))
+        container.habits.record("Stretch", today, HabitEntry(today, 5))
+    }
+
+    @Test
+    fun `a habit can be made checked and cleared`() {
+        compose.onNodeWithText("Habits").performClick()
+        waitForText("No habits yet")
+        compose.onNodeWithContentDescription("New habit").performClick()
+        waitForText("Give the habit a name.")
+        compose.onNodeWithText("Name").performTextInput("Read")
+        compose.onNodeWithText("Save").performClick()
+        waitForText("0 of 10 minutes")
+        compose.onNodeWithContentDescription("Read done").performClick()
+        waitForText("10 of 10 minutes")
+        compose.onNodeWithText("Undo").performClick()
+        waitForText("0 of 10 minutes")
+    }
+
+    @Test
+    fun `finishing a repeating task shows the next day`() {
+        val rule = Recurrence(today, Frequency.DAILY)
+        runBlocking { container.tasks.capture("Essay", today).let { container.tasks.save(it.copy(recurrence = rule, occurrenceDay = today)) } }
+        waitForText("Every day")
+        compose.onNodeWithContentDescription("Essay done").performClick()
+        waitForText("Done. Next tomorrow")
+        waitForText("Nothing planned for today")
+        compose.onNodeWithText("Undo").performClick()
+        waitForText("Essay")
+    }
+
+    @Test
+    fun `deleting one day of a repeating event keeps the rest`() {
+        val event = CalendarEvent("r", "Class", true, today, today, zone = "UTC", recurrence = Recurrence(today, Frequency.DAILY, count = 2))
+        runBlocking { container.calendar.saveEvent(event, emptySet()) }
+        compose.onNodeWithText("Calendar").performClick()
+        waitForText("Class")
+        compose.onAllNodes(hasText("Class"))[0].performClick()
+        compose.onNodeWithContentDescription("Delete").performClick()
+        waitForText("Earlier days stay as they are.")
+        compose.onNodeWithText("Only this one").performClick()
+        waitForText("This day was removed")
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("Class")).fetchSemanticsNodes().size == 1 }
+    }
+
+    @Test
+    fun `habit screens for review`() {
+        addSampleHabits()
+        compose.onNodeWithText("Habits").performClick()
+        waitForText("Evening walk")
+        screenshot("12-habits")
+        compose.onNodeWithText("Read").performClick()
+        waitForText("Current streak")
+        screenshot("13-habit")
+        compose.onNodeWithText("Edit habit").performScrollTo().performClick()
+        waitForText("Minimum, for a hard day")
+        screenshot("14-habit-editor")
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Calendar").performClick()
+        compose.onNodeWithContentDescription("New event").performClick()
+        waitForText("Give the event a title.")
+        compose.onNodeWithText("Weekly").performScrollTo().performClick()
+        screenshot("15-repeat")
     }
 
     @Test

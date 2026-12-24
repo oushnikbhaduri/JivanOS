@@ -36,15 +36,18 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.oushnikbhaduri.jivanos.R
 import com.oushnikbhaduri.jivanos.domain.AgendaItem
+import com.oushnikbhaduri.jivanos.domain.OccurrenceState
 import com.oushnikbhaduri.jivanos.domain.Priority
 import com.oushnikbhaduri.jivanos.domain.Subtask
 import com.oushnikbhaduri.jivanos.domain.TaskDateChange
+import com.oushnikbhaduri.jivanos.domain.TaskOccurrence
 import com.oushnikbhaduri.jivanos.domain.describe
 import com.oushnikbhaduri.jivanos.domain.formatDay
 import com.oushnikbhaduri.jivanos.domain.timeText
 import com.oushnikbhaduri.jivanos.ui.ActionIcon
 import com.oushnikbhaduri.jivanos.ui.ChoiceChip
 import com.oushnikbhaduri.jivanos.ui.DateField
+import com.oushnikbhaduri.jivanos.ui.RepeatFields
 import com.oushnikbhaduri.jivanos.ui.SectionLabel
 import com.oushnikbhaduri.jivanos.ui.TimeField
 import java.time.LocalDate
@@ -61,6 +64,9 @@ fun TaskEditorScreen(
     onPlanTime: () -> Unit,
     onOpenBlock: (String) -> Unit,
     onReminderAdded: () -> Unit,
+    occurrences: List<TaskOccurrence>,
+    onSkip: () -> Unit,
+    onSeparate: () -> Unit,
     onEdit: ((TaskDraft) -> TaskDraft) -> Unit,
     onSave: () -> Unit,
     onArchive: (Boolean) -> Unit,
@@ -110,6 +116,9 @@ fun TaskEditorScreen(
             onPlanTime = onPlanTime,
             onOpenBlock = onOpenBlock,
             onReminderAdded = onReminderAdded,
+            seriesActions = {
+                if (task.recurrence != null && !state.hasChanges) SeriesActions(occurrences, onSkip, onSeparate)
+            },
             onEdit = onEdit,
             modifier = Modifier.weight(1f),
         )
@@ -136,6 +145,7 @@ private fun EditorForm(
     onPlanTime: () -> Unit,
     onOpenBlock: (String) -> Unit,
     onReminderAdded: () -> Unit,
+    seriesActions: @Composable () -> Unit,
     onEdit: ((TaskDraft) -> TaskDraft) -> Unit,
     modifier: Modifier,
 ) {
@@ -183,6 +193,11 @@ private fun EditorForm(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+
+        RepeatFields(draft.recurrence, draft.dueDate ?: today, today) { rule ->
+            onEdit { it.copy(recurrence = rule, dueDate = if (rule == null) it.dueDate else it.dueDate ?: today) }
+        }
+        seriesActions()
 
         SectionLabel("Planned time")
         plannedTime.forEach { block ->
@@ -256,6 +271,23 @@ private fun EditorForm(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+}
+
+@Composable
+private fun SeriesActions(occurrences: List<TaskOccurrence>, onSkip: () -> Unit, onSeparate: () -> Unit) {
+    fun count(state: OccurrenceState) = occurrences.count { it.state == state }
+    if (occurrences.isNotEmpty()) {
+        Text(
+            "So far: ${count(OccurrenceState.DONE)} done, ${count(OccurrenceState.SKIPPED)} skipped, " +
+                "${count(OccurrenceState.MISSED)} passed",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = onSkip) { Text("Skip this one") }
+        OutlinedButton(onClick = onSeparate) { Text("Make this one separate") }
     }
 }
 

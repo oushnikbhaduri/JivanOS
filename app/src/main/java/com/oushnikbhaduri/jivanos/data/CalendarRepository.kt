@@ -1,6 +1,7 @@
 package com.oushnikbhaduri.jivanos.data
 
 import com.oushnikbhaduri.jivanos.domain.CalendarEvent
+import com.oushnikbhaduri.jivanos.domain.Recurrence
 import com.oushnikbhaduri.jivanos.domain.Reminder
 import com.oushnikbhaduri.jivanos.domain.ReminderOwner
 import com.oushnikbhaduri.jivanos.domain.ReminderTime
@@ -43,9 +44,46 @@ class CalendarRepository(
             createdAt = dao.findEvent(event.id)?.createdAt ?: time,
             updatedAt = time,
             deletedAt = null,
+            recurrence = event.recurrence?.encode(),
         )
         dao.saveEvent(row, reminderChanges(ReminderOwner.EVENT, event.id, reminders, time))
     }
+
+    fun observeSkips(): Flow<Set<Pair<String, LocalDate>>> =
+        dao.observeSkips().map { rows -> rows.map { it.eventId to LocalDate.parse(it.day) }.toSet() }
+
+    /** Leaves one day out of a series, or puts it back. */
+    suspend fun setSkipped(eventId: String, day: LocalDate, skipped: Boolean) {
+        val time = now()
+        // The same day always gets the same ID, so it can never be stored twice.
+        val id = UUID.nameUUIDFromBytes("$eventId/$day".encodeToByteArray()).toString()
+        dao.upsertSkip(EventSkipEntity(id, eventId, day.toString(), time, time, time.takeIf { !skipped }))
+    }
+
+    /** Changes one day: the series skips it, and [edited] is saved as an event of its own. */
+    suspend fun saveOnlyThis(seriesId: String, day: LocalDate, edited: CalendarEvent, reminders: Set<ReminderTime>) {
+        setSkipped(seriesId, day, true)
+        saveEvent(edited.copy(id = UUID.randomUUID().toString(), recurrence = null), reminders)
+    }
+
+    /** Ends the old series before [day]. [edited] continues from there as a new series. */
+    suspend fun saveThisAndLater(series: CalendarEvent, day: LocalDate, edited: CalendarEvent, reminders: Set<ReminderTime>) {
+        if (series.recurrence == null || day == series.recurrence.start) {
+            saveEvent(edited.copy(id = series.id), reminders)
+        } else {
+            endBefore(series, day)
+            saveEvent(edited.copy(id = UUID.randomUUID().toString()), reminders)
+        }
+    }
+
+    suspend fun endBefore(series: CalendarEvent, day: LocalDate) {
+        val rule = series.recurrence ?: return
+        val shorter = series.copy(recurrence = rule.copy(until = day.minusDays(1), count = null))
+        saveEvent(shorter, reminderTimes(ReminderOwner.EVENT, series.id))
+    }
+
+    suspend fun saveReminders(owner: ReminderOwner, ownerId: String, times: Set<ReminderTime>) =
+        dao.upsertReminders(reminderChanges(owner, ownerId, times, now()))
 
     suspend fun saveBlock(block: TimeBlock, reminders: Set<ReminderTime>) {
         val time = now()
@@ -93,7 +131,7 @@ class CalendarRepository(
 
 private fun EventEntity.toEvent() = CalendarEvent(
     id, title, allDay, startDate?.let(LocalDate::parse), endDate?.let(LocalDate::parse),
-    startAt, endAt, zone, category, notes, updatedAt,
+    startAt, endAt, zone, category, notes, updatedAt, recurrence?.let(Recurrence::parse),
 )
 
 private fun TimeBlockEntity.toBlock() = TimeBlock(id, taskId, startAt, endAt, zone, updatedAt)

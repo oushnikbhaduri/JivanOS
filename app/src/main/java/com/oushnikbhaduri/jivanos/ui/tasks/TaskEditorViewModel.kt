@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.oushnikbhaduri.jivanos.data.CalendarRepository
 import com.oushnikbhaduri.jivanos.data.TaskRepository
+import com.oushnikbhaduri.jivanos.domain.OccurrenceState
 import com.oushnikbhaduri.jivanos.domain.Priority
+import com.oushnikbhaduri.jivanos.domain.Recurrence
 import com.oushnikbhaduri.jivanos.domain.ReminderOwner
 import com.oushnikbhaduri.jivanos.domain.Subtask
 import com.oushnikbhaduri.jivanos.domain.Task
@@ -16,6 +18,7 @@ import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -33,12 +36,14 @@ data class TaskDraft(
     val subtasks: List<Subtask> = emptyList(),
     val newSubtask: String = "",
     val reminderTime: LocalTime? = null,
+    val recurrence: Recurrence? = null,
 ) {
     val problem: String?
         get() = when {
             title.isBlank() -> "Give the task a title."
             startDate != null && dueDate != null && startDate > dueDate ->
                 "The start date is after the due date."
+            recurrence != null && dueDate == null -> "A repeating task needs a due date."
             estimate.isNotBlank() && (estimate.toIntOrNull() ?: 0) <= 0 ->
                 "Enter the estimate as whole minutes, such as 45."
             subtasks.any { it.title.isBlank() } -> "Give every subtask a title, or remove it."
@@ -55,7 +60,22 @@ data class TaskDraft(
         )
     }
 
-    fun applyTo(task: Task): Task = task.copy(
+    fun applyTo(task: Task): Task {
+        val edited = applyFieldsTo(task)
+        val due = dueDate
+        return when {
+            recurrence == null || due == null -> edited.copy(recurrence = null, occurrenceDay = null)
+            // With the same rule, a new date moves only this occurrence.
+            recurrence == task.recurrence -> edited
+            else -> {
+                val rule = recurrence.copy(start = due)
+                val first = rule.days().firstOrNull() ?: due
+                edited.copy(recurrence = rule, dueDate = first, occurrenceDay = first)
+            }
+        }
+    }
+
+    private fun applyFieldsTo(task: Task): Task = task.copy(
         title = title.trim(),
         notes = notes.trim(),
         priority = priority,
@@ -79,6 +99,7 @@ fun Task.toDraft(reminderTime: LocalTime? = null) = TaskDraft(
     estimate = estimateMinutes?.toString().orEmpty(),
     subtasks = subtasks,
     reminderTime = reminderTime,
+    recurrence = recurrence,
 )
 
 data class EditorState(
@@ -131,6 +152,27 @@ class TaskEditorViewModel(
             calendar.saveTaskReminder(taskId, reminder?.let { it.toSecondOfDay() / 60 })
             messenger.show("Task saved")
             onSaved()
+        }
+    }
+
+    val occurrences = repository.observeOccurrences()
+        .map { all -> all.filter { it.taskId == taskId } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun skipOccurrence(onFinished: () -> Unit) {
+        val task = mutableState.value.task ?: return
+        viewModelScope.launch {
+            messenger.show("Skipped this one", repository.finishOccurrence(task, OccurrenceState.SKIPPED))
+            onFinished()
+        }
+    }
+
+    fun separateOccurrence(onFinished: () -> Unit) {
+        val task = mutableState.value.task ?: return
+        viewModelScope.launch {
+            repository.separateOccurrence(task)
+            messenger.show("This one is now a task of its own")
+            onFinished()
         }
     }
 

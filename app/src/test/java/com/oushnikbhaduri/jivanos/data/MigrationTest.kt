@@ -39,6 +39,19 @@ class MigrationTest {
     }
 
     @Test
+    fun `calendar from version 2 survives the upgrade`() = runBlocking {
+        createOldDatabase(2, "two.db") {
+            it.execSQL("INSERT INTO events VALUES ('e', 'Class', '', NULL, 0, NULL, NULL, 10, 20, 'UTC', 1, 2, NULL)")
+            it.execSQL("INSERT INTO reminders VALUES ('r', 'EVENT', 'e', 5, NULL, 1, 2, NULL)")
+        }
+        val database = Room.databaseBuilder(context, JivanDatabase::class.java, "two.db").build()
+        val backup = BackupRepository(database.backupDao()).createBackup()
+        assertEquals("Class" to null, backup.events.single().let { it.title to it.recurrence })
+        assertEquals(5, backup.reminders.single().minutesBefore)
+        database.close()
+    }
+
+    @Test
     fun `tasks from version 1 survive the upgrade`() = runBlocking {
         createOldDatabase(1, "old.db") {
             it.execSQL(

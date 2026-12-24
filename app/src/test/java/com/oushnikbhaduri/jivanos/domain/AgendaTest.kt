@@ -49,7 +49,7 @@ class AgendaTest {
         val archived = Task("old", "Old", dueDate = day, archivedAt = 1)
         val events = listOf(CalendarEvent("e", "Trip", true, day, day.plusDays(1), zone = zone.id))
         val blocks = listOf("open", "done", "old", "deleted").map { TimeBlock("b-$it", it, nine, nine + 60_000, zone.id) }
-        val agenda = buildAgenda(events, blocks, listOf(open, done, archived), zone).on(day)
+        val agenda = Agenda(events, blocks, listOf(open, done, archived), zone = zone).on(day)
         assertEquals(listOf("open", "e", "b-done", "b-open"), agenda.map { it.id })
     }
 
@@ -79,5 +79,45 @@ class AgendaTest {
         val overdue = Task("t", "t", dueDate = day.minusDays(3)).deferredTo(target)
         assertEquals(null to target, overdue.startDate to overdue.dueDate)
         assertEquals(TaskList.UPCOMING, overdue.listOn(day))
+    }
+
+    private val monday = LocalDate.of(2026, 12, 28)
+    private val weekly = CalendarEvent(
+        "w", "Class", false,
+        startAt = monday.atTime(9, 0).toMillis(zone), endAt = monday.atTime(10, 0).toMillis(zone), zone = zone.id,
+        recurrence = Recurrence(monday, Frequency.WEEKLY),
+    )
+
+    @Test
+    fun `a repeating event appears on its days except the ones left out`() {
+        val agenda = Agenda(listOf(weekly), skips = setOf("w" to monday.plusWeeks(1)), zone = zone)
+        val shown = (0L..3L).filter { agenda.on(monday.plusWeeks(it)).isNotEmpty() }
+        assertEquals(listOf(0L, 2L, 3L), shown)
+        assertEquals(emptyList<AgendaItem>(), agenda.on(monday.plusDays(1)))
+        assertEquals(monday.plusWeeks(2), agenda.on(monday.plusWeeks(2)).single().occurrenceDay)
+    }
+
+    @Test
+    fun `a repeating event keeps its clock time when the clocks change`() {
+        val london = ZoneId.of("Europe/London")
+        val start = LocalDate.of(2026, 3, 23)
+        val event = CalendarEvent(
+            "l", "Call", false, startAt = start.atTime(9, 0).toMillis(london),
+            endAt = start.atTime(10, 0).toMillis(london), zone = london.id,
+            recurrence = Recurrence(start, Frequency.WEEKLY),
+        )
+        val next = start.plusWeeks(1)
+        assertEquals(next.atTime(9, 0), Agenda(listOf(event), zone = london).on(next).single().start)
+        // Seen from India, which does not change its clocks, the call moves by one hour.
+        assertEquals(listOf("14:30", "13:30"), listOf(start, next).map {
+            Agenda(listOf(event), zone = zone).on(it).single().start.toLocalTime().toString()
+        })
+    }
+
+    @Test
+    fun `later days of a repeating task are shown as deadlines`() {
+        val task = Task("t", "Read", dueDate = day, recurrence = Recurrence(day, Frequency.DAILY), occurrenceDay = day)
+        val agenda = Agenda(tasks = listOf(task), zone = zone)
+        assertEquals(listOf(0, 1, 1), (-1L..1L).map { agenda.on(day.plusDays(it)).size })
     }
 }

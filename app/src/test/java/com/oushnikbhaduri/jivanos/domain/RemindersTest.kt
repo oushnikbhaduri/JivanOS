@@ -27,7 +27,8 @@ class RemindersTest {
                 before(ReminderOwner.EVENT, "e", 15), at(ReminderOwner.EVENT, "a", 480),
                 before(ReminderOwner.BLOCK, "b", 0), at(ReminderOwner.TASK, "t", 540),
             ),
-            listOf(event, allDay), listOf(TimeBlock("b", "t", ten, ten + minute, zone.id)), listOf(task), zone,
+            ReminderSource(listOf(event, allDay), emptySet(), listOf(TimeBlock("b", "t", ten, ten + minute, zone.id)), listOf(task)),
+            day, zone,
         ).associate { it.ownerId to it.triggerAt }
         assertEquals(
             mapOf(
@@ -48,14 +49,14 @@ class RemindersTest {
             Task("done", "Done", dueDate = day, completedAt = 1), Task("old", "Old", dueDate = day, archivedAt = 1),
         )
         val blocks = listOf(TimeBlock("b", "done", ten, ten + minute, zone.id))
-        assertEquals(emptyList<ReminderAlert>(), buildAlerts(reminders, emptyList(), blocks, tasks, zone))
+        assertEquals(emptyList<ReminderAlert>(), buildAlerts(reminders, ReminderSource(blocks = blocks, tasks = tasks), day, zone))
     }
 
     @Test
     fun `a due alert is shown once and a later one is next`() {
         val alerts = buildAlerts(
             listOf(before(ReminderOwner.EVENT, "e", 0), before(ReminderOwner.EVENT, "e", 30)),
-            listOf(event), emptyList(), emptyList(), zone,
+            ReminderSource(listOf(event)), day, zone,
         )
         val first = ten - 30 * minute
         assertEquals(1, alerts.dueBetween(first - 1, first).size)
@@ -69,7 +70,23 @@ class RemindersTest {
     @Test
     fun `a reminder set after its own time stays silent`() {
         val late = before(ReminderOwner.EVENT, "e", 30).copy(updatedAt = ten - 10 * minute)
-        val alerts = buildAlerts(listOf(late), listOf(event), emptyList(), emptyList(), zone)
+        val alerts = buildAlerts(listOf(late), ReminderSource(listOf(event)), day, zone)
         assertEquals(0, alerts.dueBetween(0, ten).size)
+    }
+
+    @Test
+    fun `repeating items remind on each day but not on finished habit days`() {
+        val rule = Recurrence(day, Frequency.DAILY)
+        val task = Task("t", "Read", dueDate = day, recurrence = rule, occurrenceDay = day)
+        val habit = Habit(
+            "h", "Walk", "minutes", 10, schedules = listOf(HabitSchedule(day, ScheduleKind.DAILY)),
+            entries = mapOf(day to HabitEntry(day, 10)),
+        )
+        val source = ReminderSource(listOf(event.copy(recurrence = rule)), setOf("e" to day.plusDays(1)), tasks = listOf(task), habits = listOf(habit))
+        fun daysOf(reminder: Reminder) = buildAlerts(listOf(reminder), source, day, zone)
+            .map { it.triggerAt.toLocal(zone).toLocalDate().toEpochDay() - day.toEpochDay() }.take(3)
+        assertEquals(listOf(0L, 2L, 3L), daysOf(before(ReminderOwner.EVENT, "e", 0)))
+        assertEquals(listOf(0L, 1L, 2L), daysOf(at(ReminderOwner.TASK, "t", 540)))
+        assertEquals(listOf(1L, 2L, 3L), daysOf(at(ReminderOwner.HABIT, "h", 540)))
     }
 }

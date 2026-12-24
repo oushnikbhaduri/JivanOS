@@ -57,6 +57,11 @@ import com.oushnikbhaduri.jivanos.ui.calendar.PlanEditorScreen
 import com.oushnikbhaduri.jivanos.ui.calendar.PlanEditorViewModel
 import com.oushnikbhaduri.jivanos.ui.calendar.PlanTarget
 import com.oushnikbhaduri.jivanos.ui.calendar.ReminderSettingsScreen
+import com.oushnikbhaduri.jivanos.ui.habits.HabitDetailScreen
+import com.oushnikbhaduri.jivanos.ui.habits.HabitEditorScreen
+import com.oushnikbhaduri.jivanos.ui.habits.HabitEditorViewModel
+import com.oushnikbhaduri.jivanos.ui.habits.HabitsScreen
+import com.oushnikbhaduri.jivanos.ui.habits.HabitsViewModel
 import com.oushnikbhaduri.jivanos.ui.tasks.HomeScreen
 import com.oushnikbhaduri.jivanos.ui.tasks.KaryaScreen
 import com.oushnikbhaduri.jivanos.ui.tasks.QuickCaptureSheet
@@ -89,6 +94,8 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
     val tasks by tasksViewModel.state.collectAsStateWithLifecycle()
     val calendarViewModel = viewModel { CalendarViewModel(container.calendar, container.tasks) }
     val calendar by calendarViewModel.state.collectAsStateWithLifecycle()
+    val habitsViewModel = viewModel { HabitsViewModel(container.habits, container.messenger) }
+    val habits by habitsViewModel.state.collectAsStateWithLifecycle()
     var calendarDay by rememberSaveable { mutableStateOf(LocalDate.now()) }
     var capturing by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
@@ -108,10 +115,12 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
 
     val openTask = { id: String -> navigation.navigate("task/$id") { launchSingleTop = true } }
 
-    fun openPlan(kind: String, id: String) = navigation.navigate("plan/$kind/$id") { launchSingleTop = true }
+    fun openPlan(kind: String, id: String, day: LocalDate? = null) =
+        navigation.navigate("plan/$kind/$id/${day ?: "none"}") { launchSingleTop = true }
+    fun openHabit(id: String) = navigation.navigate("habit/$id") { launchSingleTop = true }
     val openItem = { item: AgendaItem ->
         when (item.kind) {
-            AgendaKind.EVENT -> openPlan("event", item.id)
+            AgendaKind.EVENT -> openPlan("event", item.id, item.occurrenceDay)
             AgendaKind.BLOCK -> openPlan("block", item.id)
             AgendaKind.DEADLINE -> openTask(item.id)
         }
@@ -126,6 +135,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
             ReminderOwner.EVENT -> openPlan("event", target.ownerId)
             ReminderOwner.BLOCK -> openPlan("block", target.ownerId)
             ReminderOwner.TASK -> openTask(target.ownerId)
+            ReminderOwner.HABIT -> openHabit(target.ownerId)
         }
     }
 
@@ -146,6 +156,9 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
             when (route) {
                 Tab.HOME.route, Tab.KARYA.route -> AddButton("New task") { capturing = true }
                 Tab.CALENDAR.route -> AddButton("New event") { openPlan("new-event", calendarDay.toString()) }
+                Tab.HABITS.route -> AddButton("New habit") {
+                    navigation.navigate("habit-editor/new") { launchSingleTop = true }
+                }
             }
         },
     ) { padding ->
@@ -158,6 +171,9 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                 HomeScreen(
                     state = tasks,
                     calendar = calendar,
+                    habits = habits.habits,
+                    onHabitDone = { habit, done -> habitsViewModel.setDone(habit, tasks.today, done) },
+                    onOpenHabit = { openHabit(it.id) },
                     onOpenItem = openItem,
                     onDefer = tasksViewModel::defer,
                     onDoneChange = tasksViewModel::setDone,
@@ -188,13 +204,18 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onClose = { navigation.popBackStack("reminders", inclusive = true) },
                 )
             }
-            composable("plan/{kind}/{id}") { entry ->
-                val target = planTarget(entry.arguments?.getString("kind"), entry.arguments?.getString("id").orEmpty())
+            composable("plan/{kind}/{id}/{day}") { entry ->
+                val arguments = entry.arguments
+                val target = planTarget(
+                    arguments?.getString("kind"),
+                    arguments?.getString("id").orEmpty(),
+                    arguments?.getString("day"),
+                )
                 val editor = viewModel {
                     PlanEditorViewModel(target, container.calendar, container.tasks, container.messenger)
                 }
                 val state by editor.state.collectAsStateWithLifecycle()
-                val close: () -> Unit = { navigation.popBackStack("plan/{kind}/{id}", inclusive = true) }
+                val close: () -> Unit = { navigation.popBackStack("plan/{kind}/{id}/{day}", inclusive = true) }
                 PlanEditorScreen(
                     state = state,
                     today = tasks.today,
@@ -202,12 +223,53 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onReminderAdded = askForNotifications,
                     onSave = { anyway -> editor.save(anyway, close) },
                     onDismissConflicts = editor::dismissConflicts,
+                    onAnswer = { editor.answer(it, close) },
+                    onDismissQuestion = editor::dismissQuestion,
                     onDelete = { editor.delete(close) },
                     onClose = close,
                 )
             }
             composable(Tab.HABITS.route) {
-                PlannedScreen("Habits", "Abhyasa: habits and routines", "Arrives in v0.3")
+                HabitsScreen(
+                    state = habits,
+                    today = tasks.today,
+                    onDone = { habit, done -> habitsViewModel.setDone(habit, tasks.today, done) },
+                    onOpen = { openHabit(it.id) },
+                )
+            }
+            composable("habit/{habitId}") { entry ->
+                val habitId = entry.arguments?.getString("habitId")
+                val close: () -> Unit = { navigation.popBackStack("habit/{habitId}", inclusive = true) }
+                val habit = habits.habits.find { it.id == habitId }
+                LaunchedEffect(habit == null && habits.loaded) { if (habit == null && habits.loaded) close() }
+                if (habit != null) {
+                    HabitDetailScreen(
+                        habit = habit,
+                        today = tasks.today,
+                        onRecord = { day, record -> habitsViewModel.record(habit, day, record) },
+                        onEdit = { navigation.navigate("habit-editor/${habit.id}") { launchSingleTop = true } },
+                        onMoveUp = { habitsViewModel.moveUp(habit) },
+                        onArchive = { habitsViewModel.setArchived(habit, it) },
+                        onDelete = { habitsViewModel.delete(habit) },
+                        onClose = close,
+                    )
+                }
+            }
+            composable("habit-editor/{habitId}") { entry ->
+                val habitId = entry.arguments?.getString("habitId")?.takeIf { it != "new" }
+                val editor = viewModel {
+                    HabitEditorViewModel(habitId, container.habits, container.calendar, container.messenger)
+                }
+                val state by editor.state.collectAsStateWithLifecycle()
+                val close: () -> Unit = { navigation.popBackStack("habit-editor/{habitId}", inclusive = true) }
+                HabitEditorScreen(
+                    state = state,
+                    routines = habits.habits.mapNotNull { it.routine }.distinct(),
+                    onEdit = editor::edit,
+                    onReminderAdded = askForNotifications,
+                    onSave = { editor.save(close) },
+                    onClose = close,
+                )
             }
             composable(Tab.INSIGHTS.route) {
                 PlannedScreen("Insights", "Atmachintan: reflection and summaries", "Arrives in v0.7")
@@ -217,6 +279,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                 val editor = viewModel {
                     TaskEditorViewModel(taskId, container.tasks, container.calendar, container.messenger)
                 }
+                val occurrences by editor.occurrences.collectAsStateWithLifecycle()
                 val dateChanges by editor.dateChanges.collectAsStateWithLifecycle()
                 val state by editor.state.collectAsStateWithLifecycle()
                 val close: () -> Unit = { navigation.popBackStack("task/{taskId}", inclusive = true) }
@@ -225,7 +288,10 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     today = tasks.today,
                     categories = tasks.tasks.mapNotNull { it.category }.distinct().sorted(),
                     dateChanges = dateChanges,
-                    plannedTime = calendar.items.filter { it.kind == AgendaKind.BLOCK && it.taskId == taskId },
+                    occurrences = occurrences,
+                    onSkip = { editor.skipOccurrence(close) },
+                    onSeparate = { editor.separateOccurrence(close) },
+                    plannedTime = calendar.agenda.plannedTime.filter { it.taskId == taskId },
                     onPlanTime = { openPlan("new-block", taskId) },
                     onOpenBlock = { openPlan("block", it) },
                     onReminderAdded = askForNotifications,
@@ -268,11 +334,11 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
     }
 }
 
-private fun planTarget(kind: String?, id: String): PlanTarget = when (kind) {
+private fun planTarget(kind: String?, id: String, day: String?): PlanTarget = when (kind) {
     "new-event" -> PlanTarget.NewEvent(LocalDate.parse(id))
     "new-block" -> PlanTarget.NewBlock(id)
     "block" -> PlanTarget.Block(id)
-    else -> PlanTarget.Event(id)
+    else -> PlanTarget.Event(id, day?.takeIf { it != "none" }?.let(LocalDate::parse))
 }
 
 /** Asks for permission only when the first reminder is added, and explains why if it is refused. */

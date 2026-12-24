@@ -27,6 +27,19 @@ data class EventEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long?,
+    val recurrence: String? = null,
+)
+
+/** A day left out of a repeating event. */
+@Serializable
+@Entity(tableName = "event_skips", indices = [Index("eventId")])
+data class EventSkipEntity(
+    @PrimaryKey val id: String,
+    val eventId: String,
+    val day: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val deletedAt: Long?,
 )
 
 @Serializable
@@ -89,6 +102,12 @@ interface CalendarDao {
 
     @Query("UPDATE time_blocks SET deletedAt = :deletedAt, updatedAt = :now WHERE id = :id")
     suspend fun setBlockDeleted(id: String, deletedAt: Long?, now: Long)
+
+    @Query("SELECT * FROM event_skips WHERE deletedAt IS NULL")
+    fun observeSkips(): Flow<List<EventSkipEntity>>
+
+    @Upsert
+    suspend fun upsertSkip(skip: EventSkipEntity)
 
     @Transaction
     suspend fun saveEvent(event: EventEntity, reminders: List<ReminderEntity>) {

@@ -1,11 +1,17 @@
 package com.oushnikbhaduri.jivanos.data
 
+import com.oushnikbhaduri.jivanos.domain.OccurrenceState
+import com.oushnikbhaduri.jivanos.domain.Recurrence
 import com.oushnikbhaduri.jivanos.domain.Subtask
 import com.oushnikbhaduri.jivanos.domain.Task
 import com.oushnikbhaduri.jivanos.domain.TaskDateChange
+import com.oushnikbhaduri.jivanos.domain.TaskOccurrence
+import com.oushnikbhaduri.jivanos.domain.advanced
+import com.oushnikbhaduri.jivanos.domain.rolledTo
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 class TaskRepository(
@@ -31,6 +37,11 @@ class TaskRepository(
     suspend fun save(task: Task) {
         val time = now()
         val before = dao.find(task.id)
+        val row = task.toEntity(updatedAt = time)
+        dao.saveTask(row, subtaskRows(task, before, time), before?.task?.let { dateChange(it, row, time) })
+    }
+
+    private fun subtaskRows(task: Task, before: TaskWithSubtasks?, time: Long): List<SubtaskEntity> {
         val stored = before?.subtasks.orEmpty().associateBy { it.id }
         val current = task.subtasks.mapIndexed { index, subtask ->
             SubtaskEntity(
@@ -48,9 +59,67 @@ class TaskRepository(
         val removed = stored.values
             .filter { it.id !in kept && it.deletedAt == null }
             .map { it.copy(updatedAt = time, deletedAt = time) }
-        val row = task.toEntity(updatedAt = time)
-        dao.saveTask(row, current + removed, before?.task?.let { dateChange(it, row, time) })
+        return current + removed
     }
+
+    fun observeOccurrences(): Flow<List<TaskOccurrence>> = dao.observeOccurrences().map { rows ->
+        rows.map { TaskOccurrence(it.taskId, LocalDate.parse(it.day), it.state, it.createdAt) }
+    }
+
+    /**
+     * Finishes or skips the open occurrence of a repeating task and moves it to the next one.
+     * After the last one the task itself is done. Returns the way to undo it.
+     */
+    suspend fun finishOccurrence(task: Task, state: OccurrenceState): suspend () -> Unit {
+        val time = now()
+        val day = requireNotNull(task.occurrenceDay)
+        val next = task.advanced() ?: task.copy(completedAt = time)
+        val record = occurrenceRow(task.id, day, state, time)
+        dao.saveSeries(next.toEntity(time), subtaskRows(next, dao.find(task.id), time), listOf(record))
+        return {
+            val undoTime = now()
+            dao.saveSeries(
+                task.toEntity(undoTime),
+                subtaskRows(task, dao.find(task.id), undoTime),
+                listOf(record.copy(updatedAt = undoTime, deletedAt = undoTime)),
+            )
+        }
+    }
+
+    /** Leaves one occurrence as a task of its own, and moves the series on. */
+    suspend fun separateOccurrence(task: Task): Task {
+        val copy = task.copy(
+            id = UUID.randomUUID().toString(),
+            recurrence = null,
+            occurrenceDay = null,
+            subtasks = task.subtasks.map { it.copy(id = UUID.randomUUID().toString()) },
+        )
+        save(copy)
+        finishOccurrence(task, OccurrenceState.SKIPPED)
+        return copy
+    }
+
+    /** Brings repeating tasks up to [today], and remembers the days that passed. */
+    suspend fun rollForward(today: LocalDate) {
+        for (row in dao.observeTasks().first().filter { it.task.recurrence != null }) {
+            val (next, missed) = row.toTask().rolledTo(today) ?: continue
+            val time = now()
+            val records = missed.map { occurrenceRow(next.id, it, OccurrenceState.MISSED, time) }
+            dao.saveSeries(next.toEntity(time), subtaskRows(next, row, time), records)
+        }
+    }
+
+    private fun occurrenceRow(taskId: String, day: LocalDate, state: OccurrenceState, time: Long) =
+        TaskOccurrenceEntity(
+            // The same day always gets the same ID, so it can never be counted twice.
+            id = UUID.nameUUIDFromBytes("$taskId/$day".encodeToByteArray()).toString(),
+            taskId = taskId,
+            day = day.toString(),
+            state = state,
+            createdAt = time,
+            updatedAt = time,
+            deletedAt = null,
+        )
 
     private fun dateChange(old: TaskEntity, new: TaskEntity, time: Long): TaskDateChangeEntity? =
         if (old.startDate == new.startDate && old.dueDate == new.dueDate) {
@@ -110,6 +179,8 @@ private fun TaskWithSubtasks.toTask() = Task(
     archivedAt = task.archivedAt,
     createdAt = task.createdAt,
     updatedAt = task.updatedAt,
+    recurrence = task.recurrence?.let(Recurrence::parse),
+    occurrenceDay = task.occurrenceDay.toDate(),
 )
 
 private fun Task.toEntity(updatedAt: Long) = TaskEntity(
@@ -127,4 +198,6 @@ private fun Task.toEntity(updatedAt: Long) = TaskEntity(
     createdAt = createdAt,
     updatedAt = updatedAt,
     deletedAt = null,
+    recurrence = recurrence?.encode(),
+    occurrenceDay = occurrenceDay?.toString(),
 )

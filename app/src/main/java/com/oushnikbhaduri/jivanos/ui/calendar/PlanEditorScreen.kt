@@ -35,6 +35,7 @@ import com.oushnikbhaduri.jivanos.domain.timeText
 import com.oushnikbhaduri.jivanos.ui.ActionIcon
 import com.oushnikbhaduri.jivanos.ui.ChoiceChip
 import com.oushnikbhaduri.jivanos.ui.DateField
+import com.oushnikbhaduri.jivanos.ui.RepeatFields
 import com.oushnikbhaduri.jivanos.ui.SectionLabel
 import com.oushnikbhaduri.jivanos.ui.TimeField
 import java.time.LocalDate
@@ -52,6 +53,8 @@ fun PlanEditorScreen(
     onReminderAdded: () -> Unit,
     onSave: (saveAnyway: Boolean) -> Unit,
     onDismissConflicts: () -> Unit,
+    onAnswer: (SeriesScope) -> Unit,
+    onDismissQuestion: () -> Unit,
     onDelete: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -67,6 +70,18 @@ fun PlanEditorScreen(
             text = { Text("Your changes have not been saved.") },
             confirmButton = { TextButton(onClick = onClose) { Text("Discard") } },
             dismissButton = { TextButton(onClick = { askToDiscard = false }) { Text("Keep editing") } },
+        )
+    }
+    if (state.question != null) {
+        val deleting = state.question == SeriesQuestion.DELETE
+        AlertDialog(
+            onDismissRequest = onDismissQuestion,
+            title = { Text(if (deleting) "Delete repeating event" else "Change repeating event") },
+            text = { Text("Earlier days stay as they are.") },
+            confirmButton = {
+                TextButton(onClick = { onAnswer(SeriesScope.THIS_AND_LATER) }) { Text("This and later") }
+            },
+            dismissButton = { TextButton(onClick = { onAnswer(SeriesScope.ONLY_THIS) }) { Text("Only this one") } },
         )
     }
     if (state.conflicts.isNotEmpty()) {
@@ -168,6 +183,12 @@ private fun PlanForm(
         if (!draft.allDay) {
             TimeField("End time", draft.end.toLocalTime()) { time ->
                 onEdit { it.copy(end = it.end.toLocalDate().atTime(time)) }
+            }
+        }
+
+        if (!isBlock) {
+            RepeatFields(draft.recurrence, draft.start.toLocalDate(), today) { rule ->
+                onEdit { it.copy(recurrence = rule) }
             }
         }
 

@@ -4,12 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.oushnikbhaduri.jivanos.data.CalendarRepository
 import com.oushnikbhaduri.jivanos.data.TaskRepository
+import com.oushnikbhaduri.jivanos.domain.Agenda
 import com.oushnikbhaduri.jivanos.domain.AgendaItem
 import com.oushnikbhaduri.jivanos.domain.CalendarEvent
+import com.oushnikbhaduri.jivanos.domain.Recurrence
 import com.oushnikbhaduri.jivanos.domain.ReminderOwner
 import com.oushnikbhaduri.jivanos.domain.ReminderTime
 import com.oushnikbhaduri.jivanos.domain.TimeBlock
-import com.oushnikbhaduri.jivanos.domain.buildAgenda
+import com.oushnikbhaduri.jivanos.domain.occurrencesAround
 import com.oushnikbhaduri.jivanos.domain.overlapping
 import com.oushnikbhaduri.jivanos.domain.toLocal
 import com.oushnikbhaduri.jivanos.domain.toMillis
@@ -30,10 +32,16 @@ import kotlinx.coroutines.launch
 /** What the form edits: an event, or time planned for a task. */
 sealed interface PlanTarget {
     data class NewEvent(val day: LocalDate) : PlanTarget
-    data class Event(val id: String) : PlanTarget
+    /** [day] is set when one day of a repeating event was opened. */
+    data class Event(val id: String, val day: LocalDate? = null) : PlanTarget
     data class NewBlock(val taskId: String) : PlanTarget
     data class Block(val id: String) : PlanTarget
 }
+
+/** How far a change to a repeating event reaches. */
+enum class SeriesScope { ONLY_THIS, THIS_AND_LATER }
+
+enum class SeriesQuestion { SAVE, DELETE }
 
 data class PlanDraft(
     val title: String = "",
@@ -45,6 +53,7 @@ data class PlanDraft(
     val minutesBefore: Set<Int> = emptySet(),
     /** For all-day events. */
     val reminderTime: LocalTime? = null,
+    val recurrence: Recurrence? = null,
 ) {
     val problem: String?
         get() = when {
@@ -74,6 +83,8 @@ data class PlanState(
     val missing: Boolean = false,
     /** Items at the same time, waiting for the user to decide. */
     val conflicts: List<AgendaItem> = emptyList(),
+    /** Set while asking whether to change one day or the rest of the series too. */
+    val question: SeriesQuestion? = null,
 ) {
     val hasChanges: Boolean get() = draft != original
 }
@@ -92,6 +103,8 @@ class PlanEditorViewModel(
     private var id = UUID.randomUUID().toString()
     private var taskId = ""
     private var savedZone = zone.id
+    private var series: CalendarEvent? = null
+    private var seriesDay: LocalDate? = null
 
     init {
         viewModelScope.launch { mutableState.value = load() ?: PlanState(missing = true) }
@@ -113,13 +126,21 @@ class PlanEditorViewModel(
             id = event.id
             savedZone = event.zone
             val times = calendar.reminderTimes(ReminderOwner.EVENT, id)
-            val firstDay = event.startDate?.atTime(9, 0)
+            if (event.recurrence != null) {
+                series = event
+                seriesDay = target.day ?: event.recurrence.start
+            }
+            val shown = event.occurrencesAround(seriesDay ?: now().toLocalDate(), emptySet(), zone)
+                .find { seriesDay == null || it.day == seriesDay } ?: return null
+            val start = shown.startAt.toLocal(zone)
+            val end = shown.endAt.toLocal(zone)
             PlanState(
                 PlanDraft(
                     title = event.title,
                     allDay = event.allDay,
-                    start = event.startAt?.toLocal(zone) ?: firstDay ?: return null,
-                    end = event.endAt?.toLocal(zone) ?: event.endDate?.atTime(10, 0) ?: return null,
+                    start = if (event.allDay) start.withHour(9) else start,
+                    end = if (event.allDay) end.minusDays(1).withHour(10) else end,
+                    recurrence = event.recurrence,
                     category = event.category.orEmpty(),
                     notes = event.notes,
                     minutesBefore = times.mapNotNull { it.minutesBefore }.toSet(),
@@ -164,57 +185,126 @@ class PlanEditorViewModel(
 
     /** Saves at once if the time is free. Otherwise shows what is there and waits for [saveAnyway]. */
     fun save(saveAnyway: Boolean, onSaved: () -> Unit) {
-        val current = mutableState.value
-        val draft = current.draft ?: return
+        val draft = mutableState.value.draft ?: return
         if (draft.problem != null) return
         viewModelScope.launch {
             if (!saveAnyway && !draft.allDay) {
-                val agenda = buildAgenda(
-                    calendar.observeEvents().first(),
-                    calendar.observeBlocks().first(),
-                    tasks.observeTasks().first(),
-                    zone,
-                )
-                val conflicts = agenda.overlapping(draft.start, draft.end, exceptId = id)
+                val conflicts = currentAgenda().between(draft.start, draft.end)
+                    .overlapping(draft.start, draft.end, exceptId = id)
                 if (conflicts.isNotEmpty()) {
                     mutableState.update { it.copy(conflicts = conflicts) }
                     return@launch
                 }
             }
-            store(draft, current.isBlock)
-            messenger.show(if (current.isBlock) "Time planned" else "Event saved")
-            onSaved()
+            if (series == null) {
+                store(draft, scope = null)
+                onSaved()
+            } else {
+                mutableState.update { it.copy(conflicts = emptyList(), question = SeriesQuestion.SAVE) }
+            }
         }
     }
 
-    private suspend fun store(draft: PlanDraft, isBlock: Boolean) {
+    private suspend fun currentAgenda() = Agenda(
+        calendar.observeEvents().first(),
+        calendar.observeBlocks().first(),
+        tasks.observeTasks().first(),
+        calendar.observeSkips().first(),
+        zone,
+    )
+
+    fun dismissQuestion() = mutableState.update { it.copy(question = null) }
+
+    /** Continues a save or delete of a repeating event with the chosen reach. */
+    fun answer(scope: SeriesScope, onFinished: () -> Unit) {
+        val current = mutableState.value
+        val draft = current.draft ?: return
+        mutableState.update { it.copy(question = null) }
+        viewModelScope.launch {
+            when (current.question) {
+                SeriesQuestion.SAVE -> store(draft, scope)
+                SeriesQuestion.DELETE -> deleteFromSeries(scope)
+                null -> return@launch
+            }
+            onFinished()
+        }
+    }
+
+    private suspend fun store(draft: PlanDraft, scope: SeriesScope?) {
+        val isBlock = mutableState.value.isBlock
         val startAt = draft.start.toMillis(zone)
         val endAt = draft.end.toMillis(zone)
         if (isBlock) {
             calendar.saveBlock(TimeBlock(id, taskId, startAt, endAt, savedZone), draft.reminders)
-        } else {
-            val event = CalendarEvent(
-                id = id,
-                title = draft.title.trim(),
-                allDay = draft.allDay,
-                startDate = draft.start.toLocalDate().takeIf { draft.allDay },
-                endDate = draft.end.toLocalDate().takeIf { draft.allDay },
-                startAt = startAt.takeIf { !draft.allDay },
-                endAt = endAt.takeIf { !draft.allDay },
-                zone = savedZone,
-                category = draft.category.trim().ifEmpty { null },
-                notes = draft.notes.trim(),
-            )
-            calendar.saveEvent(event, draft.reminders)
+            messenger.show("Time planned")
+            return
         }
+        val firstDay =
+            if (draft.allDay) draft.start.toLocalDate() else startAt.toLocal(ZoneId.of(savedZone)).toLocalDate()
+        val rule = draft.recurrence?.copy(start = firstDay)?.withoutPassedDays()
+        // The first day of the rule can be later, such as the next Monday.
+        val shift = rule?.days()?.firstOrNull()?.let { it.toEpochDay() - firstDay.toEpochDay() } ?: 0L
+        val event = CalendarEvent(
+            id = id,
+            title = draft.title.trim(),
+            allDay = draft.allDay,
+            startDate = draft.start.toLocalDate().plusDays(shift).takeIf { draft.allDay },
+            endDate = draft.end.toLocalDate().plusDays(shift).takeIf { draft.allDay },
+            startAt = draft.start.plusDays(shift).toMillis(zone).takeIf { !draft.allDay },
+            endAt = draft.end.plusDays(shift).toMillis(zone).takeIf { !draft.allDay },
+            zone = savedZone,
+            category = draft.category.trim().ifEmpty { null },
+            notes = draft.notes.trim(),
+            recurrence = rule?.copy(start = firstDay.plusDays(shift)),
+        )
+        val old = series
+        val day = seriesDay
+        when {
+            old == null || day == null || scope == null -> calendar.saveEvent(event, draft.reminders)
+            scope == SeriesScope.ONLY_THIS -> calendar.saveOnlyThis(old.id, day, event, draft.reminders)
+            else -> calendar.saveThisAndLater(old, day, event, draft.reminders)
+        }
+        messenger.show("Event saved")
+    }
+
+    /** When a counted series is split, the new part keeps only the times that remain. */
+    private fun Recurrence.withoutPassedDays(): Recurrence {
+        val old = series?.recurrence ?: return this
+        val day = seriesDay ?: return this
+        if (count == null || count != old.count) return this
+        return copy(count = (count - old.days().takeWhile { it < day }.count()).coerceAtLeast(1))
     }
 
     fun delete(onDeleted: () -> Unit) {
+        if (series != null) {
+            mutableState.update { it.copy(question = SeriesQuestion.DELETE) }
+            return
+        }
         val isBlock = mutableState.value.isBlock
         viewModelScope.launch {
             setDeleted(isBlock, true)
             messenger.show(if (isBlock) "Planned time removed" else "Event deleted") { setDeleted(isBlock, false) }
             onDeleted()
+        }
+    }
+
+    private suspend fun deleteFromSeries(scope: SeriesScope) {
+        val old = series ?: return
+        val day = seriesDay ?: return
+        when {
+            scope == SeriesScope.ONLY_THIS -> {
+                calendar.setSkipped(old.id, day, true)
+                messenger.show("This day was removed") { calendar.setSkipped(old.id, day, false) }
+            }
+            day == old.recurrence?.start -> {
+                calendar.setEventDeleted(old.id, true)
+                messenger.show("Repeating event deleted") { calendar.setEventDeleted(old.id, false) }
+            }
+            else -> {
+                val reminders = calendar.reminderTimes(ReminderOwner.EVENT, old.id)
+                calendar.endBefore(old, day)
+                messenger.show("This and later days were removed") { calendar.saveEvent(old, reminders) }
+            }
         }
     }
 

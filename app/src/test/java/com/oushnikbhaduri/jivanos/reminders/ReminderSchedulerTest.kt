@@ -8,6 +8,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.oushnikbhaduri.jivanos.data.CalendarRepository
+import com.oushnikbhaduri.jivanos.data.HabitRepository
 import com.oushnikbhaduri.jivanos.data.JivanDatabase
 import com.oushnikbhaduri.jivanos.data.TaskRepository
 import com.oushnikbhaduri.jivanos.domain.CalendarEvent
@@ -31,7 +32,7 @@ class ReminderSchedulerTest {
     private var time = 1_000_000L
     private val calendar = CalendarRepository(database.calendarDao()) { time }
     private val scheduler =
-        ReminderScheduler(app, calendar, TaskRepository(database.taskDao()) { time }) { time }
+        ReminderScheduler(app, calendar, TaskRepository(database.taskDao()) { time }, HabitRepository(database.habitDao())) { time }
     private val notifications = shadowOf(app.getSystemService(NotificationManager::class.java))
     private val nextAlarm get() = shadowOf(app.getSystemService(AlarmManager::class.java)).nextScheduledAlarm
     private val start = 10_000_000L

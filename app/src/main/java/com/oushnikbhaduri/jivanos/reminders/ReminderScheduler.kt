@@ -14,11 +14,15 @@ import android.os.Build
 import com.oushnikbhaduri.jivanos.MainActivity
 import com.oushnikbhaduri.jivanos.R
 import com.oushnikbhaduri.jivanos.data.CalendarRepository
+import com.oushnikbhaduri.jivanos.data.HabitRepository
 import com.oushnikbhaduri.jivanos.data.TaskRepository
 import com.oushnikbhaduri.jivanos.domain.ReminderAlert
+import com.oushnikbhaduri.jivanos.domain.ReminderSource
 import com.oushnikbhaduri.jivanos.domain.buildAlerts
 import com.oushnikbhaduri.jivanos.domain.dueBetween
 import com.oushnikbhaduri.jivanos.domain.nextAfter
+import com.oushnikbhaduri.jivanos.domain.toLocal
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -32,6 +36,7 @@ class ReminderScheduler(
     private val context: Context,
     private val calendar: CalendarRepository,
     private val tasks: TaskRepository,
+    private val habits: HabitRepository,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val alarms = context.getSystemService(AlarmManager::class.java)
@@ -56,13 +61,9 @@ class ReminderScheduler(
         val time = now()
         // A clock moved backwards must not hold back every later reminder.
         val lastCheck = state.getLong(LAST_CHECK, time).coerceAtMost(time)
-        val alerts = buildAlerts(
-            calendar.observeReminders().first(),
-            calendar.observeEvents().first(),
-            calendar.observeBlocks().first(),
-            tasks.observeTasks().first(),
-            ZoneId.systemDefault(),
-        )
+        val zone = ZoneId.systemDefault()
+        // Looking back to the last check also finds reminders missed while the phone was off.
+        val alerts = currentAlerts(lastCheck.toLocal(zone).toLocalDate(), zone)
         alerts.dueBetween(lastCheck, time).forEach(::show)
 
         val testAt = state.getLong(TEST_AT, 0)
@@ -71,8 +72,26 @@ class ReminderScheduler(
             state.edit().remove(TEST_AT).apply()
         }
         state.edit().putLong(LAST_CHECK, time).apply()
-        setAlarm(listOfNotNull(alerts.nextAfter(time), testAt.takeIf { it > time }).minOrNull())
+
+        // After showing what was due, repeating tasks move on, which can change the next alarm.
+        val today = time.toLocal(zone).toLocalDate()
+        tasks.rollForward(today)
+        val next = currentAlerts(today, zone).nextAfter(time)
+        setAlarm(listOfNotNull(next, testAt.takeIf { it > time }).minOrNull())
     }
+
+    private suspend fun currentAlerts(day: LocalDate, zone: ZoneId): List<ReminderAlert> = buildAlerts(
+        calendar.observeReminders().first(),
+        ReminderSource(
+            events = calendar.observeEvents().first(),
+            skips = calendar.observeSkips().first(),
+            blocks = calendar.observeBlocks().first(),
+            tasks = tasks.observeTasks().first(),
+            habits = habits.observeHabits().first(),
+        ),
+        day,
+        zone,
+    )
 
     /** Proves the whole path on this phone: alarm, wake-up and notification. */
     suspend fun testInOneMinute() {
@@ -98,7 +117,7 @@ class ReminderScheduler(
         val open = Intent(context, MainActivity::class.java)
             .putExtra(MainActivity.EXTRA_OWNER, alert.owner.name)
             .putExtra(MainActivity.EXTRA_OWNER_ID, alert.ownerId)
-        post(alert.reminderId, alert.title, "Reminder", open)
+        post("${alert.reminderId}/${alert.triggerAt}", alert.title, "Reminder", open)
     }
 
     private fun showTest() =

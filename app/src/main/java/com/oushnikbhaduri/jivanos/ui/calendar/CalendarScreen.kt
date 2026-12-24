@@ -110,7 +110,7 @@ fun CalendarScreen(
 @Composable
 private fun Agenda(state: CalendarState, from: LocalDate, today: LocalDate, onOpen: (AgendaItem) -> Unit) {
     val days = (0L until AGENDA_DAYS).map(from::plusDays)
-        .map { it to state.items.on(it) }
+        .map { it to state.agenda.on(it) }
         .filter { it.second.isNotEmpty() }
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = 96.dp),
@@ -128,7 +128,7 @@ private fun Agenda(state: CalendarState, from: LocalDate, today: LocalDate, onOp
 
 @Composable
 private fun DayTimeline(state: CalendarState, day: LocalDate, onOpen: (AgendaItem) -> Unit) {
-    val items = state.items.on(day)
+    val items = state.agenda.on(day)
     val timed = items.filter { !it.allDay }
     val scroll = rememberScrollState()
     val firstHour = (timed.minOfOrNull { if (it.start.toLocalDate() < day) 0 else it.start.hour } ?: 8)
@@ -236,7 +236,7 @@ private fun Month(
                     (0L..6L).map(week::plusDays).forEach { date ->
                         MonthDay(
                             date = date,
-                            count = state.items.on(date).size,
+                            count = state.agenda.on(date).size,
                             inMonth = YearMonth.from(date) == month,
                             isToday = date == today,
                             selected = date == day,
@@ -247,7 +247,7 @@ private fun Month(
             }
         }
         SectionLabel(formatDay(day, today).replaceFirstChar(Char::uppercase))
-        val items = state.items.on(day)
+        val items = state.agenda.on(day)
         if (state.loaded && items.isEmpty()) EmptyNote("Nothing on this day", "Tap New event to add something.")
         items.forEach { AgendaCard(it, day, { onOpen(it) }) }
     }
