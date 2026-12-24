@@ -2,6 +2,7 @@ package com.oushnikbhaduri.jivanos.data
 
 import com.oushnikbhaduri.jivanos.domain.Subtask
 import com.oushnikbhaduri.jivanos.domain.Task
+import com.oushnikbhaduri.jivanos.domain.TaskDateChange
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
@@ -29,7 +30,8 @@ class TaskRepository(
     /** Saves a task with its subtasks. Subtasks missing from [task] are marked as deleted. */
     suspend fun save(task: Task) {
         val time = now()
-        val stored = dao.find(task.id)?.subtasks.orEmpty().associateBy { it.id }
+        val before = dao.find(task.id)
+        val stored = before?.subtasks.orEmpty().associateBy { it.id }
         val current = task.subtasks.mapIndexed { index, subtask ->
             SubtaskEntity(
                 id = subtask.id,
@@ -46,8 +48,35 @@ class TaskRepository(
         val removed = stored.values
             .filter { it.id !in kept && it.deletedAt == null }
             .map { it.copy(updatedAt = time, deletedAt = time) }
-        dao.saveTask(task.toEntity(updatedAt = time), current + removed)
+        val row = task.toEntity(updatedAt = time)
+        dao.saveTask(row, current + removed, before?.task?.let { dateChange(it, row, time) })
     }
+
+    private fun dateChange(old: TaskEntity, new: TaskEntity, time: Long): TaskDateChangeEntity? =
+        if (old.startDate == new.startDate && old.dueDate == new.dueDate) {
+            null
+        } else {
+            TaskDateChangeEntity(
+                id = UUID.randomUUID().toString(),
+                taskId = new.id,
+                oldStart = old.startDate,
+                oldDue = old.dueDate,
+                newStart = new.startDate,
+                newDue = new.dueDate,
+                createdAt = time,
+                updatedAt = time,
+                deletedAt = null,
+            )
+        }
+
+    fun observeDateChanges(taskId: String): Flow<List<TaskDateChange>> =
+        dao.observeDateChanges(taskId).map { rows ->
+            rows.map {
+                TaskDateChange(
+                    it.createdAt, it.oldStart.toDate(), it.oldDue.toDate(), it.newStart.toDate(), it.newDue.toDate(),
+                )
+            }
+        }
 
     suspend fun setDone(id: String, done: Boolean) = now().let { dao.setCompleted(id, it.takeIf { done }, it) }
 
@@ -59,14 +88,9 @@ class TaskRepository(
 
     suspend fun setDeleted(id: String, deleted: Boolean) =
         now().let { dao.setDeleted(id, it.takeIf { deleted }, it) }
-
-    suspend fun createBackup(): Backup {
-        val (tasks, subtasks) = dao.snapshot()
-        return Backup(exportedAt = now(), tasks = tasks, subtasks = subtasks)
-    }
-
-    suspend fun restore(backup: Backup) = dao.replaceAll(backup.tasks, backup.subtasks)
 }
+
+private fun String?.toDate(): LocalDate? = this?.let(LocalDate::parse)
 
 private fun TaskWithSubtasks.toTask() = Task(
     id = task.id,
@@ -75,8 +99,8 @@ private fun TaskWithSubtasks.toTask() = Task(
     priority = task.priority,
     category = task.category,
     tags = task.tags,
-    startDate = task.startDate?.let(LocalDate::parse),
-    dueDate = task.dueDate?.let(LocalDate::parse),
+    startDate = task.startDate.toDate(),
+    dueDate = task.dueDate.toDate(),
     estimateMinutes = task.estimateMinutes,
     subtasks = subtasks
         .filter { it.deletedAt == null }
@@ -85,6 +109,7 @@ private fun TaskWithSubtasks.toTask() = Task(
     completedAt = task.completedAt,
     archivedAt = task.archivedAt,
     createdAt = task.createdAt,
+    updatedAt = task.updatedAt,
 )
 
 private fun Task.toEntity(updatedAt: Long) = TaskEntity(

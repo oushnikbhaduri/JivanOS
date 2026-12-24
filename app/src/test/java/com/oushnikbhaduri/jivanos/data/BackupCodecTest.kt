@@ -1,6 +1,7 @@
 package com.oushnikbhaduri.jivanos.data
 
 import com.oushnikbhaduri.jivanos.domain.Priority
+import com.oushnikbhaduri.jivanos.domain.ReminderOwner
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -38,7 +39,28 @@ class BackupCodecTest {
 
     @Test
     fun `a newer backup asks for an app update`() {
-        assertRejected(BackupCodec.encode(backup.copy(version = 2)), "newer version")
+        assertRejected(BackupCodec.encode(backup.copy(version = Backup.VERSION + 1)), "newer version")
+    }
+
+    @Test
+    fun `a version 1 file still opens`() {
+        val old = """{"format":"jivanos-backup","version":1,"exportedAt":3,"tasks":[],"subtasks":[]}"""
+        assertEquals(Backup(version = 1, exportedAt = 3, tasks = emptyList(), subtasks = emptyList()), BackupCodec.decode(old))
+    }
+
+    @Test
+    fun `damaged calendar content is rejected`() {
+        val event = EventEntity("e", "Class", "", null, false, null, null, 10, 20, "Asia/Kolkata", 1, 1, null)
+        val block = TimeBlockEntity("b", "t1", 10, 20, "Asia/Kolkata", 1, 1, null)
+        val reminder = ReminderEntity("r", ReminderOwner.EVENT, "e", 5, null, 1, 1, null)
+        val good = backup.copy(events = listOf(event), timeBlocks = listOf(block), reminders = listOf(reminder))
+        assertEquals(good, BackupCodec.decode(BackupCodec.encode(good)))
+        assertDamaged(good.copy(events = listOf(event.copy(endAt = 10))))
+        assertDamaged(good.copy(events = listOf(event.copy(zone = "Nowhere"))))
+        assertDamaged(good.copy(events = listOf(event.copy(allDay = true))))
+        assertDamaged(good.copy(timeBlocks = listOf(block.copy(taskId = "unknown"))))
+        assertDamaged(good.copy(reminders = listOf(reminder.copy(minuteOfDay = 5))))
+        assertDamaged(good.copy(reminders = listOf(reminder.copy(minutesBefore = -1))))
     }
 
     @Test

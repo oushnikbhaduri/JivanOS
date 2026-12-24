@@ -7,7 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.oushnikbhaduri.jivanos.data.Backup
 import com.oushnikbhaduri.jivanos.data.BackupCodec
 import com.oushnikbhaduri.jivanos.data.BackupException
-import com.oushnikbhaduri.jivanos.data.TaskRepository
+import com.oushnikbhaduri.jivanos.data.BackupRepository
 import com.oushnikbhaduri.jivanos.ui.Messenger
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -26,7 +26,7 @@ data class BackupState(
 )
 
 class BackupViewModel(
-    private val repository: TaskRepository,
+    private val repository: BackupRepository,
     private val messenger: Messenger,
     private val files: ContentResolver,
 ) : ViewModel() {
@@ -41,7 +41,7 @@ class BackupViewModel(
             output.use { it.write(BackupCodec.encode(backup).encodeToByteArray()) }
             if (read(uri) != backup) throw IOException("The saved file differs from the data")
         }
-        BackupState(message = "Backup saved and checked: ${backup.visibleTaskCount} tasks.")
+        BackupState(message = "Backup saved and checked: ${backup.contents}.")
     }
 
     fun open(uri: Uri) = run("The file could not be opened.") {
@@ -54,11 +54,11 @@ class BackupViewModel(
 
     fun confirmRestore() {
         val backup = mutableState.value.pending ?: return
-        run("The backup could not be restored. Your current tasks are unchanged.") {
+        run("The backup could not be restored. Your current data is unchanged.") {
             val previous = repository.createBackup()
             repository.restore(backup)
             messenger.show("Backup restored") { repository.restore(previous) }
-            BackupState(message = "Restored ${backup.visibleTaskCount} tasks.")
+            BackupState(message = "Restored ${backup.contents}.")
         }
     }
 

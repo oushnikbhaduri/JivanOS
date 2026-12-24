@@ -2,6 +2,7 @@ package com.oushnikbhaduri.jivanos.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -11,24 +12,36 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import com.oushnikbhaduri.jivanos.R
+import com.oushnikbhaduri.jivanos.domain.AgendaItem
+import com.oushnikbhaduri.jivanos.domain.AgendaKind
 import com.oushnikbhaduri.jivanos.domain.Priority
 import com.oushnikbhaduri.jivanos.domain.Task
 import com.oushnikbhaduri.jivanos.domain.isOverdueOn
 import com.oushnikbhaduri.jivanos.domain.summary
+import com.oushnikbhaduri.jivanos.domain.timeText
 import java.time.LocalDate
 
 @Composable
@@ -111,6 +124,7 @@ fun TaskCard(
     onDoneChange: (Boolean) -> Unit,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    onDefer: ((LocalDate) -> Unit)? = null,
 ) {
     Card(
         onClick = onOpen,
@@ -118,7 +132,7 @@ fun TaskCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Row(Modifier.padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)) {
+        Row(Modifier.padding(start = 4.dp, end = if (onDefer == null) 16.dp else 4.dp, top = 8.dp, bottom = 12.dp)) {
             Checkbox(
                 checked = task.isDone,
                 onCheckedChange = onDoneChange,
@@ -159,9 +173,76 @@ fun TaskCard(
                 }
                 if (task.priority != Priority.NORMAL) PriorityLabel(task.priority)
             }
+            if (onDefer != null && !task.isDone) DeferButton(task.title, today, onDefer)
         }
     }
 }
+
+@Composable
+private fun DeferButton(title: String, today: LocalDate, onDefer: (LocalDate) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    Box {
+        ActionIcon(R.drawable.ic_defer, "Move $title to another day") { open = true }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            fun choose(day: LocalDate) {
+                open = false
+                onDefer(day)
+            }
+            DropdownMenuItem(text = { Text("Tomorrow") }, onClick = { choose(today.plusDays(1)) })
+            DropdownMenuItem(text = { Text("In one week") }, onClick = { choose(today.plusWeeks(1)) })
+            DropdownMenuItem(
+                text = { Text("Choose a day") },
+                onClick = {
+                    open = false
+                    choosing = true
+                },
+            )
+        }
+    }
+    if (choosing) DateDialog(today.plusDays(1), { choosing = false }, onDefer)
+}
+
+/** One event, planned task or deadline. The kind is written as well as drawn. */
+@Composable
+fun AgendaCard(item: AgendaItem, day: LocalDate, onOpen: () -> Unit, label: String? = null) {
+    Card(
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(item.kind.icon), contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                if (label != null) {
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                }
+                Text(
+                    item.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    textDecoration = if (item.isDone) TextDecoration.LineThrough else null,
+                )
+                Text(
+                    listOfNotNull(item.timeText(day), item.kind.label, item.category).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+val AgendaKind.icon: Int
+    get() = when (this) {
+        AgendaKind.EVENT -> R.drawable.ic_calendar
+        AgendaKind.BLOCK -> R.drawable.ic_clock
+        AgendaKind.DEADLINE -> R.drawable.ic_flag
+    }
 
 @Composable
 private fun PriorityLabel(priority: Priority) {

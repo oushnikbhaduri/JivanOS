@@ -1,0 +1,102 @@
+package com.oushnikbhaduri.jivanos.data
+
+import com.oushnikbhaduri.jivanos.domain.CalendarEvent
+import com.oushnikbhaduri.jivanos.domain.Reminder
+import com.oushnikbhaduri.jivanos.domain.ReminderOwner
+import com.oushnikbhaduri.jivanos.domain.ReminderTime
+import com.oushnikbhaduri.jivanos.domain.TimeBlock
+import java.time.LocalDate
+import java.util.UUID
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+class CalendarRepository(
+    private val dao: CalendarDao,
+    private val now: () -> Long = System::currentTimeMillis,
+) {
+    fun observeEvents(): Flow<List<CalendarEvent>> = dao.observeEvents().map { rows -> rows.map { it.toEvent() } }
+
+    fun observeBlocks(): Flow<List<TimeBlock>> = dao.observeBlocks().map { rows -> rows.map { it.toBlock() } }
+
+    fun observeReminders(): Flow<List<Reminder>> = dao.observeReminders().map { rows -> rows.map { it.toReminder() } }
+
+    suspend fun findEvent(id: String): CalendarEvent? = dao.findEvent(id)?.takeIf { it.deletedAt == null }?.toEvent()
+
+    suspend fun findBlock(id: String): TimeBlock? = dao.findBlock(id)?.takeIf { it.deletedAt == null }?.toBlock()
+
+    suspend fun reminderTimes(owner: ReminderOwner, ownerId: String): Set<ReminderTime> =
+        dao.findReminders(owner, ownerId).map { ReminderTime(it.minutesBefore, it.minuteOfDay) }.toSet()
+
+    suspend fun saveEvent(event: CalendarEvent, reminders: Set<ReminderTime>) {
+        val time = now()
+        val row = EventEntity(
+            id = event.id,
+            title = event.title,
+            notes = event.notes,
+            category = event.category,
+            allDay = event.allDay,
+            startDate = event.startDate?.toString(),
+            endDate = event.endDate?.toString(),
+            startAt = event.startAt,
+            endAt = event.endAt,
+            zone = event.zone,
+            createdAt = dao.findEvent(event.id)?.createdAt ?: time,
+            updatedAt = time,
+            deletedAt = null,
+        )
+        dao.saveEvent(row, reminderChanges(ReminderOwner.EVENT, event.id, reminders, time))
+    }
+
+    suspend fun saveBlock(block: TimeBlock, reminders: Set<ReminderTime>) {
+        val time = now()
+        val row = TimeBlockEntity(
+            id = block.id,
+            taskId = block.taskId,
+            startAt = block.startAt,
+            endAt = block.endAt,
+            zone = block.zone,
+            createdAt = dao.findBlock(block.id)?.createdAt ?: time,
+            updatedAt = time,
+            deletedAt = null,
+        )
+        dao.saveBlock(row, reminderChanges(ReminderOwner.BLOCK, block.id, reminders, time))
+    }
+
+    suspend fun saveTaskReminder(taskId: String, minuteOfDay: Int?) {
+        val times = setOfNotNull(minuteOfDay?.let { ReminderTime(minuteOfDay = it) })
+        dao.upsertReminders(reminderChanges(ReminderOwner.TASK, taskId, times, now()))
+    }
+
+    suspend fun setEventDeleted(id: String, deleted: Boolean) =
+        now().let { dao.setEventDeleted(id, it.takeIf { deleted }, it) }
+
+    suspend fun setBlockDeleted(id: String, deleted: Boolean) =
+        now().let { dao.setBlockDeleted(id, it.takeIf { deleted }, it) }
+
+    /** Keeps the reminders still wanted, marks the others as deleted and adds new ones. */
+    private suspend fun reminderChanges(
+        owner: ReminderOwner,
+        ownerId: String,
+        wanted: Set<ReminderTime>,
+        time: Long,
+    ): List<ReminderEntity> {
+        val stored = dao.findReminders(owner, ownerId).associateBy { ReminderTime(it.minutesBefore, it.minuteOfDay) }
+        val removed = (stored - wanted).values.map { it.copy(updatedAt = time, deletedAt = time) }
+        val added = (wanted - stored.keys).map {
+            ReminderEntity(
+                UUID.randomUUID().toString(), owner, ownerId, it.minutesBefore, it.minuteOfDay, time, time, null,
+            )
+        }
+        return removed + added
+    }
+}
+
+private fun EventEntity.toEvent() = CalendarEvent(
+    id, title, allDay, startDate?.let(LocalDate::parse), endDate?.let(LocalDate::parse),
+    startAt, endAt, zone, category, notes, updatedAt,
+)
+
+private fun TimeBlockEntity.toBlock() = TimeBlock(id, taskId, startAt, endAt, zone, updatedAt)
+
+private fun ReminderEntity.toReminder() =
+    Reminder(id, owner, ownerId, ReminderTime(minutesBefore, minuteOfDay), updatedAt)
