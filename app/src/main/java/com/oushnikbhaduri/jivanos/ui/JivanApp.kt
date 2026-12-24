@@ -49,8 +49,10 @@ import com.oushnikbhaduri.jivanos.AppContainer
 import com.oushnikbhaduri.jivanos.R
 import com.oushnikbhaduri.jivanos.domain.AgendaItem
 import com.oushnikbhaduri.jivanos.domain.AgendaKind
+import com.oushnikbhaduri.jivanos.domain.LinkType
 import com.oushnikbhaduri.jivanos.domain.ReminderOwner
 import com.oushnikbhaduri.jivanos.domain.focusedOnTask
+import com.oushnikbhaduri.jivanos.domain.linkedTo
 import com.oushnikbhaduri.jivanos.reminders.FocusAlarms
 import com.oushnikbhaduri.jivanos.ui.backup.BackupScreen
 import com.oushnikbhaduri.jivanos.ui.backup.BackupViewModel
@@ -62,6 +64,12 @@ import com.oushnikbhaduri.jivanos.ui.calendar.PlanTarget
 import com.oushnikbhaduri.jivanos.ui.calendar.ReminderSettingsScreen
 import com.oushnikbhaduri.jivanos.ui.focus.FocusScreen
 import com.oushnikbhaduri.jivanos.ui.focus.FocusViewModel
+import com.oushnikbhaduri.jivanos.ui.goals.GoalEditorScreen
+import com.oushnikbhaduri.jivanos.ui.goals.GoalNames
+import com.oushnikbhaduri.jivanos.ui.goals.GoalScreen
+import com.oushnikbhaduri.jivanos.ui.goals.GoalSources
+import com.oushnikbhaduri.jivanos.ui.goals.GoalsScreen
+import com.oushnikbhaduri.jivanos.ui.goals.GoalsViewModel
 import com.oushnikbhaduri.jivanos.ui.habits.HabitDetailScreen
 import com.oushnikbhaduri.jivanos.ui.habits.HabitEditorScreen
 import com.oushnikbhaduri.jivanos.ui.habits.HabitEditorViewModel
@@ -110,6 +118,8 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
     val habits by habitsViewModel.state.collectAsStateWithLifecycle()
     val focusViewModel = viewModel { FocusViewModel(container.focus, container.messenger) }
     val focus by focusViewModel.state.collectAsStateWithLifecycle()
+    val goalsViewModel = viewModel { GoalsViewModel(container.goals, container.messenger) }
+    val goals by goalsViewModel.goals.collectAsStateWithLifecycle()
     val projectsViewModel = viewModel { ProjectsViewModel(container.projects, container.messenger) }
     val projects by projectsViewModel.projects.collectAsStateWithLifecycle()
     var calendarDay by rememberSaveable { mutableStateOf(LocalDate.now()) }
@@ -143,6 +153,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
             AgendaKind.DEADLINE -> openTask(item.id)
         }
     }
+    val sources = GoalSources(tasks.tasks, projects, habits.habits, focus.sessions, focus.now)
     val askForNotifications = rememberNotificationRequest(container)
 
     val request by openRequest.collectAsStateWithLifecycle()
@@ -200,6 +211,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onDefer = tasksViewModel::defer,
                     onDoneChange = tasksViewModel::setDone,
                     onOpenTask = { openTask(it.id) },
+                    onOpenGoals = { open("goals") },
                     onOpenData = { navigation.navigate("backup") { launchSingleTop = true } },
                 )
             }
@@ -217,6 +229,37 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onStarted = askForNotifications,
                     onClose = { navigation.popBackStack("focus/{taskId}", inclusive = true) },
                 )
+            }
+            composable("goals") {
+                GoalsScreen(
+                    goals, sources, tasks.today,
+                    onOpen = { open("goal/${it.id}") },
+                    onNew = { open("goal-editor/new") },
+                    onClose = { navigation.popBackStack("goals", inclusive = true) },
+                )
+            }
+            composable("goal/{goalId}") { entry ->
+                val goal = goals.find { it.id == entry.arguments?.getString("goalId") }
+                val close: () -> Unit = { navigation.popBackStack("goal/{goalId}", inclusive = true) }
+                if (goal != null) {
+                    GoalScreen(
+                        goal, sources, tasks.today, goalsViewModel,
+                        onEdit = { open("goal-editor/${goal.id}") },
+                        onDelete = {
+                            goalsViewModel.delete(goal)
+                            close()
+                        },
+                        onOpenTask = openTask,
+                        onOpenProject = { open("project/$it") },
+                        onOpenHabit = ::openHabit,
+                        onClose = close,
+                    )
+                }
+            }
+            composable("goal-editor/{goalId}") { entry ->
+                val goal = goals.find { it.id == entry.arguments?.getString("goalId") }
+                val close: () -> Unit = { navigation.popBackStack("goal-editor/{goalId}", inclusive = true) }
+                GoalEditorScreen(goal, tasks.today, { goalsViewModel.save(it, close) }, close)
             }
             composable("projects") {
                 ProjectsScreen(
@@ -242,6 +285,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                         onDone = tasksViewModel::setDone,
                         onOpenTask = { openTask(it.id) },
                         onClose = close,
+                        details = { GoalNames(goals.linkedTo(LinkType.PROJECT, project.id)) },
                     )
                 }
             }
@@ -318,6 +362,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                         onArchive = { habitsViewModel.setArchived(habit, it) },
                         onDelete = { habitsViewModel.delete(habit) },
                         onClose = close,
+                        goals = goals.linkedTo(LinkType.HABIT, habit.id),
                     )
                 }
             }
@@ -368,6 +413,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     dateChanges = dateChanges,
                     occurrences = occurrences,
                     projects = projects,
+                    goals = goals.linkedTo(LinkType.TASK, taskId),
                     focusedMillis = focus.sessions.focusedOnTask(taskId, focus.now),
                     onFocus = { openFocus(taskId) },
                     onSkip = { editor.skipOccurrence(close) },

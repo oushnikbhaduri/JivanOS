@@ -76,6 +76,16 @@ class MigrationTest {
     }
 
     @Test
+    fun `screen time from version 5 survives the upgrade`() = runBlocking {
+        createOldDatabase(5, "five.db") {
+            it.execSQL("INSERT INTO daily_usage VALUES ('u', '2026-12-24', 'chat', 5000, 1, 1, 2, NULL)")
+        }
+        val database = Room.databaseBuilder(context, JivanDatabase::class.java, "five.db").build()
+        assertEquals(5_000L, BackupRepository(database.backupDao()).createBackup().dailyUsage.single().millis)
+        database.close()
+    }
+
+    @Test
     fun `tasks from version 1 survive the upgrade`() = runBlocking {
         createOldDatabase(1, "old.db") {
             it.execSQL(
