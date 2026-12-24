@@ -321,7 +321,8 @@ class JivanAppTest {
         val due = today.plusDays(9)
         runBlocking { container.tasks.save(container.tasks.find(task)!!.copy(dueDate = due, startDate = today.plusDays(1))) }
         compose.onNodeWithText("Karya").performClick()
-        compose.onNodeWithText("Upcoming").performClick()
+        waitForText("Upcoming ")
+        compose.onNodeWithText("Upcoming ", substring = true).performClick()
         waitForText(task)
         compose.onNodeWithText(task).performClick()
         waitForText("Estimate in minutes")
