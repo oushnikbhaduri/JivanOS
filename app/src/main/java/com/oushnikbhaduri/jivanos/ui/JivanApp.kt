@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -44,6 +45,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.oushnikbhaduri.jivanos.AppContainer
 import com.oushnikbhaduri.jivanos.R
+import com.oushnikbhaduri.jivanos.backup.AutoBackup
 import com.oushnikbhaduri.jivanos.domain.AgendaItem
 import com.oushnikbhaduri.jivanos.domain.AgendaKind
 import com.oushnikbhaduri.jivanos.domain.LinkType
@@ -178,6 +180,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
             ReminderOwner.REFLECTION.name -> open("day/${LocalDate.now()}")
             FocusAlarms.TARGET -> openFocus()
             UsageAlarms.TARGET -> open("usage")
+            AutoBackup.TARGET -> open("backup")
         }
     }
 
@@ -335,7 +338,9 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     arguments?.getString("day"),
                 )
                 val editor = viewModel {
-                    PlanEditorViewModel(target, container.calendar, container.tasks, container.messenger)
+                    PlanEditorViewModel(
+                        target, container.calendar, container.tasks, container.messenger, createSavedStateHandle(),
+                    )
                 }
                 val state by editor.state.collectAsStateWithLifecycle()
                 val close: () -> Unit = { navigation.popBackStack("plan/{kind}/{id}/{day}", inclusive = true) }
@@ -382,7 +387,9 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
             composable("habit-editor/{habitId}") { entry ->
                 val habitId = entry.arguments?.getString("habitId")?.takeIf { it != "new" }
                 val editor = viewModel {
-                    HabitEditorViewModel(habitId, container.habits, container.calendar, container.messenger)
+                    HabitEditorViewModel(
+                        habitId, container.habits, container.calendar, container.messenger, createSavedStateHandle(),
+                    )
                 }
                 val state by editor.state.collectAsStateWithLifecycle()
                 val close: () -> Unit = { navigation.popBackStack("habit-editor/{habitId}", inclusive = true) }
@@ -469,7 +476,9 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
             composable("task/{taskId}") { entry ->
                 val taskId = entry.arguments?.getString("taskId").orEmpty()
                 val editor = viewModel {
-                    TaskEditorViewModel(taskId, container.tasks, container.calendar, container.messenger)
+                    TaskEditorViewModel(
+                        taskId, container.tasks, container.calendar, container.messenger, createSavedStateHandle(),
+                    )
                 }
                 val occurrences by editor.occurrences.collectAsStateWithLifecycle()
                 val dateChanges by editor.dateChanges.collectAsStateWithLifecycle()
@@ -500,17 +509,15 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
             }
             composable("backup") {
                 val files = LocalContext.current.applicationContext.contentResolver
-                val backup = viewModel { BackupViewModel(container.backups, container.messenger, files) }
+                val backup = viewModel {
+                    BackupViewModel(
+                        container.backups, container.messenger, files, container.vault, container.autoBackup,
+                        container::eraseEverything,
+                    )
+                }
                 val state by backup.state.collectAsStateWithLifecycle()
-                BackupScreen(
-                    state = state,
-                    today = tasks.today,
-                    onExport = backup::export,
-                    onOpen = backup::open,
-                    onConfirm = backup::confirmRestore,
-                    onCancel = backup::cancelRestore,
-                    onClose = { navigation.popBackStack("backup", inclusive = true) },
-                )
+                val auto by backup.autoState.collectAsStateWithLifecycle()
+                BackupScreen(state, auto, tasks.today, backup) { navigation.popBackStack("backup", inclusive = true) }
             }
         }
     }

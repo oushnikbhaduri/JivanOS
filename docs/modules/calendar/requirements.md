@@ -2,9 +2,9 @@
 
 > **Document Focus:** Behaviour of Calendar  
 > **Authority:** [`sad.md`](../../../sad.md) Section 4  
-> **Current Version:** `v1.1.0`  
+> **Current Version:** `v1.2.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0005`](../../changes/CR-2026-0005-v0.3-abhyasa-and-repetition.md)  
+> **Associated CR:** [`CR-2026-0010`](../../changes/CR-2026-0010-v1.0-stability-and-encrypted-backup.md)  
 > **Status:** `Active`  
 
 Calendar shows commitments and planned work in one place.
@@ -30,6 +30,10 @@ Calendar shows commitments and planned work in one place.
 
 Week view, drag and drop, free-slot suggestions and calendar sync.
 
+### Week view (v1.0)
+
+The calendar also shows one week, Monday to Sunday, with every item of each day.
+
 ---
 
 ## Revision History
@@ -39,3 +43,4 @@ Week view, drag and drop, free-slot suggestions and calendar sync.
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0004 | Initial proposal. |
 | `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0004 | Marked active after authorization and implementation. |
 | `v1.1.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0005 | Added repeating events. |
+| `v1.2.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0010 | Added the week view. |

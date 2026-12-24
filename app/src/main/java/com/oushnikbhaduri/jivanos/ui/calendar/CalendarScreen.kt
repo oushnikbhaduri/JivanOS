@@ -45,6 +45,7 @@ import com.oushnikbhaduri.jivanos.domain.AgendaKind
 import com.oushnikbhaduri.jivanos.domain.formatDay
 import com.oushnikbhaduri.jivanos.domain.formatTime
 import com.oushnikbhaduri.jivanos.domain.inLanes
+import com.oushnikbhaduri.jivanos.domain.monday
 import com.oushnikbhaduri.jivanos.domain.timeText
 import com.oushnikbhaduri.jivanos.ui.ActionIcon
 import com.oushnikbhaduri.jivanos.ui.AgendaCard
@@ -58,9 +59,10 @@ import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
-private enum class CalendarMode(val label: String) { AGENDA("Agenda"), DAY("Day"), MONTH("Month") }
+private enum class CalendarMode(val label: String) { AGENDA("Agenda"), DAY("Day"), WEEK("Week"), MONTH("Month") }
 
 private val monthName = DateTimeFormatter.ofPattern("MMMM yyyy")
+private val shortDay = DateTimeFormatter.ofPattern("d MMM")
 private val longDay = DateTimeFormatter.ofPattern("EEEE, d MMMM")
 private val HourHeight = 64.dp
 private const val AGENDA_DAYS = 30
@@ -76,21 +78,33 @@ fun CalendarScreen(
     var mode by rememberSaveable { mutableStateOf(CalendarMode.AGENDA) }
     val today = state.now.toLocalDate()
     fun move(steps: Long) = onDayChange(
-        if (mode == CalendarMode.MONTH) day.plusMonths(steps) else day.plusDays(steps),
+        when (mode) {
+            CalendarMode.MONTH -> day.plusMonths(steps)
+            CalendarMode.WEEK -> day.plusWeeks(steps)
+            else -> day.plusDays(steps)
+        },
     )
 
     Column(Modifier.padding(horizontal = 20.dp)) {
         ScreenHeader("Calendar", "Events and planned time") {
             ActionIcon(R.drawable.ic_bell, "Reminder settings", onOpenReminders)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CalendarMode.entries.forEach { ChoiceChip(it.label, it == mode) { mode = it } }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            val unit = if (mode == CalendarMode.MONTH) "month" else "day"
+            val unit = when (mode) {
+                CalendarMode.MONTH -> "month"
+                CalendarMode.WEEK -> "week"
+                else -> "day"
+            }
             ActionIcon(R.drawable.ic_previous, "Previous $unit") { move(-1) }
             Text(
-                text = day.format(if (mode == CalendarMode.MONTH) monthName else longDay),
+                text = when (mode) {
+                    CalendarMode.MONTH -> day.format(monthName)
+                    CalendarMode.WEEK -> day.monday().let { "${it.format(shortDay)} to ${it.plusDays(6).format(shortDay)}" }
+                    else -> day.format(longDay)
+                },
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
@@ -101,6 +115,7 @@ fun CalendarScreen(
         when (mode) {
             CalendarMode.AGENDA -> Agenda(state, day, today, onOpenItem)
             CalendarMode.DAY -> DayTimeline(state, day, onOpenItem)
+            CalendarMode.WEEK -> Week(state, day, today, onDayChange, onOpenItem)
             CalendarMode.MONTH -> Month(state, day, today, onDayChange, onOpenItem)
         }
     }
@@ -197,6 +212,33 @@ private fun TimelineItem(item: AgendaItem, day: LocalDate, modifier: Modifier, o
                 overflow = TextOverflow.Ellipsis,
             )
             Text(item.kind.label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        }
+    }
+}
+
+/** All seven days at once. Tapping a day selects it, for example for a new event. */
+@Composable
+private fun Week(
+    state: CalendarState,
+    day: LocalDate,
+    today: LocalDate,
+    onDayChange: (LocalDate) -> Unit,
+    onOpen: (AgendaItem) -> Unit,
+) {
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        (0L..6L).map(day.monday()::plusDays).forEach { date ->
+            ChoiceChip(date.format(longDay) + if (date == today) ", today" else "", date == day) { onDayChange(date) }
+            val items = state.agenda.on(date)
+            if (items.isEmpty()) Text("Free", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            items.forEach { item ->
+                TextButton(onClick = { onOpen(item) }) {
+                    val time = item.timeText(date).takeIf { item.kind != AgendaKind.DEADLINE } ?: item.kind.label
+                    Text("$time · ${item.title}", Modifier.fillMaxWidth())
+                }
+            }
         }
     }
 }

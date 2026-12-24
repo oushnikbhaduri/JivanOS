@@ -2,7 +2,13 @@ package com.oushnikbhaduri.jivanos
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.room.Room
+import com.oushnikbhaduri.jivanos.backup.AutoBackup
+import com.oushnikbhaduri.jivanos.backup.DocumentFolder
+import com.oushnikbhaduri.jivanos.backup.KeystoreVault
+import com.oushnikbhaduri.jivanos.backup.PasswordVault
 import com.oushnikbhaduri.jivanos.data.BackupRepository
 import com.oushnikbhaduri.jivanos.data.CalendarRepository
 import com.oushnikbhaduri.jivanos.data.FocusRepository
@@ -27,9 +33,11 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class JivanApplication : Application() {
-    val container by lazy { AppContainer(this) }
+    val container by lazy { AppContainer(this, KeystoreVault(this)) }
 
     override fun onCreate() {
         super.onCreate()
@@ -38,7 +46,7 @@ class JivanApplication : Application() {
 }
 
 /** Builds the few objects shared by the whole app. */
-class AppContainer(context: Context) {
+class AppContainer(private val context: Context, val vault: PasswordVault) {
     // No destructive fallback: a missing migration must fail a test, never erase data.
     private val database = Room.databaseBuilder(context, JivanDatabase::class.java, "jivanos.db").build()
 
@@ -58,7 +66,28 @@ class AppContainer(context: Context) {
     val usageAlarms = UsageAlarms(context, notifier, usage)
     val reminders = ReminderScheduler(context, notifier, calendar, tasks, habits, reflections)
     val focusAlarms = FocusAlarms(context, notifier, focus)
+    val autoBackup = AutoBackup(context, backups, vault, notifier) { DocumentFolder(context.contentResolver, Uri.parse(it)) }
     val messenger = Messenger()
+
+    /** Removes every record, setting and saved password from this phone. Saved files stay. */
+    suspend fun eraseEverything() = withContext(Dispatchers.IO) {
+        database.clearAllTables()
+        vault.set(null)
+        autoBackup.setFolder(null)
+        context.contentResolver.persistedUriPermissions.forEach {
+            context.contentResolver.releasePersistableUriPermission(
+                it.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        }
+        listOf("reminders", "focus", "usage", "auto-backup").forEach { name ->
+            context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
+        }
+        notifier.clear()
+        reminders.check()
+        focusAlarms.check()
+        usageAlarms.check()
+        autoBackup.runIfDue()
+    }
 
     /** Any change to tasks, events or reminders sets the next alarm again. */
     @OptIn(FlowPreview::class)
@@ -76,6 +105,7 @@ class AppContainer(context: Context) {
             .onEach { reminders.check() }
             .launchIn(scope)
         usage.observeLimits().onEach { usageAlarms.check() }.launchIn(scope)
+        scope.launch { autoBackup.runIfDue() }
         focus.observeSessions().onEach { focusAlarms.check() }.launchIn(scope)
     }
 }

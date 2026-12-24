@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -78,7 +79,7 @@ fun HomeScreen(
                 IconButton(onClick = onOpenData) {
                     Icon(
                         painterResource(R.drawable.ic_data),
-                        contentDescription = "Backup and restore",
+                        contentDescription = "Backup and data",
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -86,14 +87,19 @@ fun HomeScreen(
         }
         item { IntentionCard(intention, onOpenReflection) }
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                val zone = ZoneId.systemDefault()
-                Count("Today", todayTasks.size, Modifier.weight(1f))
-                Count("Done today", state.tasks.completedOn(state.today, zone, state.occurrences), Modifier.weight(1f))
-                Count("Inbox", state.tasks.inList(TaskList.INBOX, state.today).size, Modifier.weight(1f))
+            val done = state.tasks.completedOn(state.today, ZoneId.systemDefault(), state.occurrences)
+            val inbox = state.tasks.inList(TaskList.INBOX, state.today).size
+            val counts = listOf("Today" to todayTasks.size, "Done today" to done, "Inbox" to inbox)
+            // With large text, three in a row would cut words apart.
+            if (LocalDensity.current.fontScale > 1.3f) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    counts.forEach { (label, count) -> Count(label, count, Modifier.fillMaxWidth()) }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) { counts.forEach { (label, count) -> Count(label, count, Modifier.weight(1f)) } }
             }
         }
         item { FocusCard(focus, state.today, state.tasks, onOpenFocus) }

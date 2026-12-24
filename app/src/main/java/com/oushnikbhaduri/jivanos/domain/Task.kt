@@ -1,5 +1,6 @@
 package com.oushnikbhaduri.jivanos.domain
 
+import java.io.Serializable
 import java.time.LocalDate
 
 // Nothing in this package depends on Android, so another client could reuse these rules.
@@ -16,7 +17,7 @@ data class Subtask(
     val id: String,
     val title: String,
     val isDone: Boolean = false,
-)
+) : Serializable
 
 enum class OccurrenceState { DONE, SKIPPED, MISSED }
 

@@ -11,6 +11,6 @@
 | [CR-2026-0007](CR-2026-0007-v0.5-sanyam.md) | v0.5 Sanyam | Sanyam, Home | Feature | Implemented | 2026-12-24 | [Walkthrough](../walkthroughs/20261224-CR-2026-0007-v0.5-sanyam.md) |
 | [CR-2026-0008](CR-2026-0008-v0.6-sankalpa.md) | v0.6 Sankalpa | Sankalpa, Karya, Abhyasa, Dhyana, Home | Feature | Implemented | 2026-12-24 | [Walkthrough](../walkthroughs/20261224-CR-2026-0008-v0.6-sankalpa.md) |
 | [CR-2026-0009](CR-2026-0009-v0.7-atmachintan.md) | v0.7 Atmachintan | Atmachintan, Home | Feature | Implemented | 2026-12-24 | [Walkthrough](../walkthroughs/20261224-CR-2026-0009-v0.7-atmachintan.md) |
-| [CR-2026-0010](CR-2026-0010-v1.0-stability-and-encrypted-backup.md) | v1.0 Stability and Encrypted Backup | whole app | Feature | Ready for Work | 2026-12-24 | Pending |
+| [CR-2026-0010](CR-2026-0010-v1.0-stability-and-encrypted-backup.md) | v1.0 Stability and Encrypted Backup | whole app | Feature | Implemented | 2026-12-24 | [Walkthrough](../walkthroughs/20261224-CR-2026-0010-v1.0-stability.md) |
 | [CR-2026-0011](CR-2026-0011-v1.1-smart-planning.md) | v1.1 Smart Planning | Calendar, Karya | Feature | Ready for Work | 2026-12-24 | Pending |
 | [CR-2026-0012](CR-2026-0012-v1.2-app-blocking.md) | v1.2 App Blocking Trial | Sanyam, Dhyana | Feature | Ready for Work | 2026-12-24 | Pending |

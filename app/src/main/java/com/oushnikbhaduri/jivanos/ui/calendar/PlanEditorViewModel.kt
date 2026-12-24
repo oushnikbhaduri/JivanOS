@@ -1,5 +1,6 @@
 package com.oushnikbhaduri.jivanos.ui.calendar
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.oushnikbhaduri.jivanos.data.CalendarRepository
@@ -16,6 +17,7 @@ import com.oushnikbhaduri.jivanos.domain.overlapping
 import com.oushnikbhaduri.jivanos.domain.toLocal
 import com.oushnikbhaduri.jivanos.domain.toMillis
 import com.oushnikbhaduri.jivanos.ui.Messenger
+import java.io.Serializable
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -54,7 +56,7 @@ data class PlanDraft(
     /** For all-day events. */
     val reminderTime: LocalTime? = null,
     val recurrence: Recurrence? = null,
-) {
+) : Serializable {
     val problem: String?
         get() = when {
             title.isBlank() -> "Give the event a title."
@@ -94,6 +96,8 @@ class PlanEditorViewModel(
     private val calendar: CalendarRepository,
     private val tasks: TaskRepository,
     private val messenger: Messenger,
+    /** Keeps the form when Android closes the app in the background. */
+    private val saved: SavedStateHandle,
     private val now: () -> LocalDateTime = LocalDateTime::now,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(PlanState())
@@ -107,7 +111,10 @@ class PlanEditorViewModel(
     private var seriesDay: LocalDate? = null
 
     init {
-        viewModelScope.launch { mutableState.value = load() ?: PlanState(missing = true) }
+        viewModelScope.launch { 
+            val loaded = load() ?: PlanState(missing = true)
+            mutableState.value = loaded.copy(draft = saved["draft"] ?: loaded.draft, original = loaded.draft)
+        }
     }
 
     private suspend fun load(): PlanState? = when (target) {
@@ -179,7 +186,10 @@ class PlanEditorViewModel(
         }
     }
 
-    fun edit(change: (PlanDraft) -> PlanDraft) = mutableState.update { it.copy(draft = it.draft?.let(change)) }
+    fun edit(change: (PlanDraft) -> PlanDraft) {
+        mutableState.update { it.copy(draft = it.draft?.let(change)) }
+        saved["draft"] = mutableState.value.draft
+    }
 
     fun dismissConflicts() = mutableState.update { it.copy(conflicts = emptyList()) }
 

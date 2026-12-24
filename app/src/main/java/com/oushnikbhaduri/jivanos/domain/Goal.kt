@@ -1,5 +1,6 @@
 package com.oushnikbhaduri.jivanos.domain
 
+import java.io.Serializable
 import java.time.LocalDate
 
 enum class GoalTerm(val label: String) { SHORT("Short term"), MEDIUM("Medium term"), LONG("Long term") }
@@ -10,10 +11,10 @@ enum class GoalStatus(val label: String) {
 
 enum class LinkType { TASK, PROJECT, HABIT }
 
-data class Milestone(val id: String, val title: String, val day: LocalDate? = null, val doneAt: Long? = null)
+data class Milestone(val id: String, val title: String, val day: LocalDate? = null, val doneAt: Long? = null) : Serializable
 
 /** Connects an item to a goal, or to one of its milestones. */
-data class GoalLink(val type: LinkType, val itemId: String, val milestoneId: String? = null)
+data class GoalLink(val type: LinkType, val itemId: String, val milestoneId: String? = null) : Serializable
 
 data class Goal(
     val id: String,
@@ -24,7 +25,7 @@ data class Goal(
     val status: GoalStatus = GoalStatus.ACTIVE,
     val milestones: List<Milestone> = emptyList(),
     val links: List<GoalLink> = emptyList(),
-)
+) : Serializable
 
 enum class ProgressBasis { MILESTONES, TASKS, NOTHING }
 

@@ -48,23 +48,30 @@ class Notifier(private val context: Context) {
         }
     }
 
-    /** Repeats while the phone is awake, which is the only time apps are used. */
-    fun setUsageChecks(active: Boolean) {
-        val intent = Intent(context, ReminderReceiver::class.java).setAction(ReminderReceiver.ACTION_USAGE)
+    /** Apps are used only while the phone is awake, so checks run only then. */
+    fun setUsageChecks(active: Boolean) =
+        setRepeating(ReminderReceiver.ACTION_USAGE, active, AlarmManager.INTERVAL_FIFTEEN_MINUTES)
+
+    fun setBackupChecks(active: Boolean) =
+        setRepeating(ReminderReceiver.ACTION_BACKUP, active, AlarmManager.INTERVAL_HOUR)
+
+    private fun setRepeating(action: String, active: Boolean, interval: Long) {
+        val intent = Intent(context, ReminderReceiver::class.java).setAction(action)
         // Setting it again would push the next check back each time, so an existing one is kept.
         val existing =
             PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
         if (active && existing == null) {
             val pending = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
-            val quarter = AlarmManager.INTERVAL_FIFTEEN_MINUTES
             alarms.setInexactRepeating(
-                AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + quarter, quarter, pending,
+                AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + interval, interval, pending,
             )
         } else if (!active && existing != null) {
             alarms.cancel(existing)
             existing.cancel()
         }
     }
+
+    fun clear() = notifications.cancelAll()
 
     /** [target] and [targetId] say what opens when the notification is tapped. */
     fun post(key: String, title: String, text: String, target: String? = null, targetId: String = "") {

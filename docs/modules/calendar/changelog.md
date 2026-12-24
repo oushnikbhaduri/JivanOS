@@ -4,6 +4,10 @@ Based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (CR-2026-0010)
+
+- Week view
+
 ### Added (CR-2026-0005)
 
 - Repeating events, with changes to one day or to this and later days

@@ -7,5 +7,5 @@
 | [ADR-0003](ADR-0003-app-stack-and-local-storage.md) | App stack and local storage | Accepted |
 | [ADR-0004](ADR-0004-reminders-and-exact-alarms.md) | Reminders and exact alarms | Accepted |
 | [ADR-0005](ADR-0005-usage-access-and-background-checks.md) | Usage access and background checks | Accepted |
-| [ADR-0006](ADR-0006-backup-encryption.md) | Backup encryption | Proposed |
+| [ADR-0006](ADR-0006-backup-encryption.md) | Backup encryption | Accepted |
 | [ADR-0007](ADR-0007-app-blocking-method.md) | App blocking method | Proposed |
