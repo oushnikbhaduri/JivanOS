@@ -2,9 +2,9 @@
 
 > **Document Focus:** Behaviour of Dhyana  
 > **Authority:** [`sad.md`](../../../sad.md) Section 4  
-> **Current Version:** `v1.0.1`  
+> **Current Version:** `v1.1.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0006`](../../changes/CR-2026-0006-v0.4-dhyana-and-projects.md)  
+> **Associated CR:** [`CR-2026-0012`](../../changes/CR-2026-0012-v1.2-app-blocking.md)  
 > **Status:** `Active`  
 
 Dhyana times focus and records real effort.
@@ -24,7 +24,7 @@ Dhyana times focus and records real effort.
 
 ## 2. Not included
 
-App blocking and cross-device timers.
+Cross-device timers. Sanyam can block chosen apps while a session runs.
 
 ---
 
@@ -34,3 +34,4 @@ App blocking and cross-device timers.
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0006 | Initial proposal. |
 | `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0006 | Marked active after authorization and implementation. |
+| `v1.1.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0012 | Pointed to app blocking in Sanyam. |
