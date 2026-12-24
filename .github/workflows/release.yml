@@ -1,6 +1,7 @@
 name: Release
 
-# Runs only for a version tag, which follows the owner's phone test and approval.
+# Runs only for a version tag that the owner approved. Everything is published as a
+# pre-release. The owner promotes it on GitHub after his phone test.
 on:
   push:
     tags: ["v*"]
@@ -40,4 +41,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk "JivanOS-$GITHUB_REF_NAME.apk"
-          gh release create "$GITHUB_REF_NAME" "JivanOS-$GITHUB_REF_NAME.apk" --verify-tag --generate-notes
+          gh release create "$GITHUB_REF_NAME" "JivanOS-$GITHUB_REF_NAME.apk" --verify-tag --prerelease --generate-notes

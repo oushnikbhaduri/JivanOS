@@ -2,9 +2,9 @@
 
 > **Document Focus:** Version order, scope and exit tests  
 > **Authority:** [`sad.md`](../../sad.md) Section 4  
-> **Current Version:** `v1.0.1`  
+> **Current Version:** `v1.1.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0002`](../changes/CR-2026-0002-v0.1-foundation-and-karya.md)  
+> **Associated CR:** [`CR-2026-0003`](../changes/CR-2026-0003-android-version-plan.md)  
 > **Status:** `Proposed`  
 
 JivanOS grows one useful module at a time. A version is finished when its exit test passes on the owner's phone, not when a date arrives.
@@ -26,21 +26,32 @@ JivanOS grows one useful module at a time. A version is finished when its exit t
 | v2.0 | Personal server and sync | Defined in its CR |
 | v2.1 | Windows and Linux, optional | Decided after the mobile app works well |
 
-## 2. Version numbers
+## 2. Consecutive delivery (proposed in CR-2026-0003)
+
+At the owner's request, v0.2 to v1.2 are built one after another without waiting for each phone test.
+
+- Each version still has its own authorized CR, tests, walkthrough and pull request.
+- The automated checks must pass before the next version starts.
+- Each version is published as a **pre-release**. Exit tests stay open until the owner confirms them during daily use.
+- A fault he reports gets its own CR and is fixed before new features.
+- Work stops for his decision if scope, privacy or data safety changes from the approved CR.
+- v2.0 and v2.1 are not part of this plan.
+
+## 3. Version numbers
 
 - MINOR rises when a module or feature group arrives.
 - PATCH rises for fixes.
 - v1.0 means the app is trusted with all daily data.
 
-## 3. Three separate approvals
+## 4. Three separate approvals
 
 1. **Authorize a CR:** work may begin.
 2. **Merge:** the change is accepted into `main`.
 3. **Release:** the owner approves a tag and an installable file.
 
-## 4. Current state
+## 5. Current state
 
-v0.1 is implemented under [CR-2026-0002](../changes/CR-2026-0002-v0.1-foundation-and-karya.md) and awaits the owner's phone test and review.
+v0.2 to v1.2 are proposed in CR-2026-0004 to CR-2026-0012. v0.1 is implemented under [CR-2026-0002](../changes/CR-2026-0002-v0.1-foundation-and-karya.md) and awaits the owner's phone test and review.
 
 ---
 
@@ -50,3 +61,4 @@ v0.1 is implemented under [CR-2026-0002](../changes/CR-2026-0002-v0.1-foundation
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0001 | Initial version. |
 | `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | Updated the current state for v0.1. |
+| `v1.1.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0003 | Proposed consecutive building of Android versions, with pre-releases before phone confirmation. |

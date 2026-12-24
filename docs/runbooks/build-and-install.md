@@ -2,9 +2,9 @@
 
 > **Document Focus:** Building, testing and installing JivanOS  
 > **Authority:** [`sad.md`](../../sad.md) Section 7  
-> **Current Version:** `v1.0.0`  
+> **Current Version:** `v1.1.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0002`](../changes/CR-2026-0002-v0.1-foundation-and-karya.md)  
+> **Associated CR:** [`CR-2026-0003`](../changes/CR-2026-0003-android-version-plan.md)  
 > **Status:** `Active`  
 
 ## 1. Build on a computer
@@ -41,6 +41,19 @@ The trial app installs beside the real app and keeps separate data. Each trial b
 
 The release workflow needs four GitHub secrets: `JIVANOS_KEYSTORE_BASE64`, `JIVANOS_KEYSTORE_PASSWORD`, `JIVANOS_KEY_ALIAS` and `JIVANOS_KEY_PASSWORD`. The owner creates the key and keeps a separate copy. Without the same key, a new version cannot install over the old one.
 
+On the owner's computer, with JDK and GitHub CLI installed and signed in, run these commands **outside the repository folder**. Each `gh secret set` without a value asks for it privately.
+
+```bash
+keytool -genkeypair -v -keystore jivanos-release.jks -alias jivanos \
+  -keyalg RSA -keysize 4096 -validity 10000
+base64 < jivanos-release.jks | gh secret set JIVANOS_KEYSTORE_BASE64 --repo oushnikbhaduri/JivanOS
+gh secret set JIVANOS_KEYSTORE_PASSWORD --repo oushnikbhaduri/JivanOS
+gh secret set JIVANOS_KEY_PASSWORD --repo oushnikbhaduri/JivanOS
+gh secret set JIVANOS_KEY_ALIAS --repo oushnikbhaduri/JivanOS --body jivanos
+```
+
+`keytool` normally uses one password for both the keystore and the key, so enter the same value twice. Keep `jivanos-release.jks` and its password in two safe places. Never put either in the repository or in chat.
+
 ---
 
 ## Revision History
@@ -48,3 +61,4 @@ The release workflow needs four GitHub secrets: `JIVANOS_KEYSTORE_BASE64`, `JIVA
 | Version | Date | Author / Agent | Associated CR | Summary of Changes |
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | Initial version. |
+| `v1.1.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0003 | Added the steps for creating the signing key. |

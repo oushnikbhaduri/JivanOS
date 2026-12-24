@@ -23,7 +23,8 @@ Complete the template, link the CR and state the documentation impact. Only the 
 
 ## 4. Releases
 
-- Version tags such as `v0.1.0` follow the owner's test on his phone and his explicit approval.
+- A full release follows the owner's test on his phone and his explicit approval.
+- A **pre-release** may be published before that test if the owner approved it by version, the checks passed and it is clearly marked as a pre-release.
 - A merged CR is not automatically a release.
 
 ## 5. Hooks
