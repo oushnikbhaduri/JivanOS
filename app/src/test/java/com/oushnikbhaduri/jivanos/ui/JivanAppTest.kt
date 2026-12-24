@@ -422,6 +422,28 @@ class JivanAppTest {
     }
 
     @Test
+    fun `a goal can be made linked and advanced`() {
+        runBlocking { container.tasks.capture("Essay", today) }
+        compose.onNodeWithContentDescription("Goals").performClick()
+        waitForText("No goals yet")
+        compose.onNodeWithContentDescription("New goal").performClick()
+        compose.onNodeWithText("Goal").performTextInput("Finish semester 5 well")
+        compose.onNodeWithText("New milestone").performScrollTo().performTextInput("Internal exams")
+        compose.onNodeWithText("Save").performClick()
+        waitForText("0 of 1 milestones")
+        compose.onNodeWithText("Finish semester 5 well").performClick()
+        waitForText("Link work")
+        compose.onNodeWithContentDescription("Internal exams done").performClick()
+        waitForText("1 of 1 milestones")
+        compose.onNodeWithText("Link work").performScrollTo().performClick()
+        compose.onNodeWithText("Essay").performScrollTo().performClick()
+        waitFor { runBlocking { container.backups.createBackup() }.goalLinks.size == 1 }
+        screenshot("20-goal")
+        compose.onNodeWithContentDescription("Back").performClick()
+        screenshot("21-goals")
+    }
+
+    @Test
     fun `screens for review`() {
         addSampleTasks()
         waitForText("Finish statistics problem set")

@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.oushnikbhaduri.jivanos.R
 import com.oushnikbhaduri.jivanos.domain.AgendaItem
+import com.oushnikbhaduri.jivanos.domain.Goal
 import com.oushnikbhaduri.jivanos.domain.OccurrenceState
 import com.oushnikbhaduri.jivanos.domain.Priority
 import com.oushnikbhaduri.jivanos.domain.Project
@@ -53,6 +54,7 @@ import com.oushnikbhaduri.jivanos.ui.DateField
 import com.oushnikbhaduri.jivanos.ui.RepeatFields
 import com.oushnikbhaduri.jivanos.ui.SectionLabel
 import com.oushnikbhaduri.jivanos.ui.TimeField
+import com.oushnikbhaduri.jivanos.ui.goals.GoalNames
 import java.time.LocalDate
 
 private val sentences = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
@@ -69,6 +71,7 @@ fun TaskEditorScreen(
     onReminderAdded: () -> Unit,
     occurrences: List<TaskOccurrence>,
     projects: List<Project>,
+    goals: List<Goal>,
     focusedMillis: Long,
     onFocus: () -> Unit,
     onSkip: () -> Unit,
@@ -123,6 +126,7 @@ fun TaskEditorScreen(
             onOpenBlock = onOpenBlock,
             onReminderAdded = onReminderAdded,
             projects = projects,
+            goals = { GoalNames(goals) },
             focus = { FocusPart(task.estimateMinutes, focusedMillis, onFocus) },
             seriesActions = {
                 if (task.recurrence != null && !state.hasChanges) SeriesActions(occurrences, onSkip, onSeparate)
@@ -154,6 +158,7 @@ private fun EditorForm(
     onOpenBlock: (String) -> Unit,
     onReminderAdded: () -> Unit,
     projects: List<Project>,
+    goals: @Composable () -> Unit,
     focus: @Composable () -> Unit,
     seriesActions: @Composable () -> Unit,
     onEdit: ((TaskDraft) -> TaskDraft) -> Unit,
@@ -218,6 +223,7 @@ private fun EditorForm(
         }
         OutlinedButton(onClick = onPlanTime) { Text("Plan time") }
         focus()
+        goals()
         val choices = projects.filter { it.archivedAt == null || it.id == draft.projectId }
         if (choices.isNotEmpty()) {
             SectionLabel("Project")

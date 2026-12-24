@@ -59,6 +59,15 @@ interface BackupDao {
     @Query("SELECT * FROM app_limits ORDER BY createdAt, id")
     suspend fun limits(): List<AppLimitEntity>
 
+    @Query("SELECT * FROM goals ORDER BY createdAt, id")
+    suspend fun goals(): List<GoalEntity>
+
+    @Query("SELECT * FROM milestones ORDER BY createdAt, id")
+    suspend fun milestones(): List<MilestoneEntity>
+
+    @Query("SELECT * FROM goal_links ORDER BY createdAt, id")
+    suspend fun goalLinks(): List<GoalLinkEntity>
+
     @Upsert suspend fun putTasks(rows: List<TaskEntity>)
     @Upsert suspend fun putSubtasks(rows: List<SubtaskEntity>)
     @Upsert suspend fun putDateChanges(rows: List<TaskDateChangeEntity>)
@@ -91,6 +100,13 @@ interface BackupDao {
 
     @Query("DELETE FROM daily_usage") suspend fun clearUsage()
     @Query("DELETE FROM app_limits") suspend fun clearLimits()
+    @Upsert suspend fun putGoals(rows: List<GoalEntity>)
+    @Upsert suspend fun putMilestones(rows: List<MilestoneEntity>)
+    @Upsert suspend fun putGoalLinks(rows: List<GoalLinkEntity>)
+
+    @Query("DELETE FROM goals") suspend fun clearGoals()
+    @Query("DELETE FROM milestones") suspend fun clearMilestones()
+    @Query("DELETE FROM goal_links") suspend fun clearGoalLinks()
     @Query("DELETE FROM tasks") suspend fun clearTasks()
     @Query("DELETE FROM task_date_changes") suspend fun clearDateChanges()
     @Query("DELETE FROM events") suspend fun clearEvents()
@@ -117,6 +133,9 @@ interface BackupDao {
         focusEvents = focusEvents(),
         dailyUsage = usage(),
         appLimits = limits(),
+        goals = goals(),
+        milestones = milestones(),
+        goalLinks = goalLinks(),
     )
 
     /** Runs in one transaction: if any row fails, the existing data stays as it was. */
@@ -138,7 +157,13 @@ interface BackupDao {
         clearFocusEvents()
         clearUsage()
         clearLimits()
+        clearGoals()
+        clearMilestones()
+        clearGoalLinks()
         putTasks(backup.tasks)
+        putGoals(backup.goals)
+        putMilestones(backup.milestones)
+        putGoalLinks(backup.goalLinks)
         putUsage(backup.dailyUsage)
         putLimits(backup.appLimits)
         putProjects(backup.projects)

@@ -31,6 +31,7 @@ import com.oushnikbhaduri.jivanos.domain.completedOn
 import com.oushnikbhaduri.jivanos.domain.inList
 import com.oushnikbhaduri.jivanos.domain.isDueOn
 import com.oushnikbhaduri.jivanos.domain.nextActivity
+import com.oushnikbhaduri.jivanos.ui.ActionIcon
 import com.oushnikbhaduri.jivanos.ui.AgendaCard
 import com.oushnikbhaduri.jivanos.ui.EmptyNote
 import com.oushnikbhaduri.jivanos.ui.PaperCard
@@ -60,6 +61,7 @@ fun HomeScreen(
     onDefer: (Task, LocalDate) -> Unit,
     onDoneChange: (Task, Boolean) -> Unit,
     onOpenTask: (Task) -> Unit,
+    onOpenGoals: () -> Unit,
     onOpenData: () -> Unit,
 ) {
     val todayTasks = state.tasks.inList(TaskList.TODAY, state.today)
@@ -69,6 +71,7 @@ fun HomeScreen(
     ) {
         item {
             ScreenHeader("Home", state.today.format(fullDate)) {
+                ActionIcon(R.drawable.ic_goal, "Goals", onOpenGoals)
                 IconButton(onClick = onOpenData) {
                     Icon(
                         painterResource(R.drawable.ic_data),

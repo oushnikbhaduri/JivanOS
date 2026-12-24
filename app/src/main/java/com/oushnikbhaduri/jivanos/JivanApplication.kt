@@ -6,6 +6,7 @@ import androidx.room.Room
 import com.oushnikbhaduri.jivanos.data.BackupRepository
 import com.oushnikbhaduri.jivanos.data.CalendarRepository
 import com.oushnikbhaduri.jivanos.data.FocusRepository
+import com.oushnikbhaduri.jivanos.data.GoalRepository
 import com.oushnikbhaduri.jivanos.data.HabitRepository
 import com.oushnikbhaduri.jivanos.data.JivanDatabase
 import com.oushnikbhaduri.jivanos.data.ProjectRepository
@@ -48,6 +49,7 @@ class AppContainer(context: Context) {
     val backups = BackupRepository(database.backupDao())
     val habits = HabitRepository(database.habitDao())
     val projects = ProjectRepository(database.projectDao())
+    val goals = GoalRepository(database.goalDao())
     val focus = FocusRepository(database.focusDao())
     val notifier = Notifier(context)
     val usage = UsageRepository(database.usageDao(), AndroidUsageSource(context))

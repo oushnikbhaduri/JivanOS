@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.oushnikbhaduri.jivanos.R
 import com.oushnikbhaduri.jivanos.domain.Consistency
+import com.oushnikbhaduri.jivanos.domain.Goal
 import com.oushnikbhaduri.jivanos.domain.Habit
 import com.oushnikbhaduri.jivanos.domain.HabitEntry
 import com.oushnikbhaduri.jivanos.domain.ScheduleKind
@@ -56,6 +57,7 @@ import com.oushnikbhaduri.jivanos.ui.PaperCard
 import com.oushnikbhaduri.jivanos.ui.ScreenHeader
 import com.oushnikbhaduri.jivanos.ui.SectionLabel
 import com.oushnikbhaduri.jivanos.ui.TextInput
+import com.oushnikbhaduri.jivanos.ui.goals.GoalNames
 import java.time.LocalDate
 
 @Composable
@@ -141,6 +143,7 @@ fun HabitDetailScreen(
     onArchive: (Boolean) -> Unit,
     onDelete: () -> Unit,
     onClose: () -> Unit,
+    goals: List<Goal> = emptyList(),
 ) {
     var day by rememberSaveable { mutableStateOf(today) }
     var choosing by rememberSaveable { mutableStateOf(false) }
@@ -160,6 +163,7 @@ fun HabitDetailScreen(
                 listOfNotNull(habit.scheduleText(today), habit.routine).joinToString(" · "),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            GoalNames(goals)
             Statistics(habit, today)
 
             SectionLabel("Check in")
