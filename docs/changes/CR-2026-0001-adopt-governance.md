@@ -2,13 +2,13 @@
 
 - **Change ID:** `CR-2026-0001`
 - **Date Created:** `2026-12-24`
-- **Status:** `Implemented`
+- **Status:** `Closed`
 - **Type:** `Governance`
 - **Module Affected:** governance, documentation
 - **Directing Developer:** Oushnik Bhaduri (@oushnikbhaduri)
 - **AI Agent / Tool:** Claude Opus 5.6 via Claude Code
-- **Reviewer:** Pending
-- **Approver:** Pending
+- **Reviewer:** Not recorded separately
+- **Approver:** Oushnik Bhaduri (@oushnikbhaduri), by merging pull request 1
 - **Walkthrough:** [Walkthrough](../walkthroughs/20261224-CR-2026-0001-adopt-governance.md)
 
 ## 1. Problem and required behaviour
@@ -27,7 +27,7 @@ The repository was new and had no rules for AI agents, approvals or records. The
 - [x] Rules and workflows fit an offline Android app with one owner.
 - [x] App code cannot properly begin without an authorized CR.
 - [x] The documentation checker passes locally.
-- [ ] The owner reviews and merges the pull request.
+- [x] The owner merged the pull request.
 
 ## 4. Readiness review
 

@@ -1,6 +1,9 @@
 package com.oushnikbhaduri.jivanos.data
 
+import com.oushnikbhaduri.jivanos.domain.Recurrence
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -12,12 +15,32 @@ data class Backup(
     val exportedAt: Long,
     val tasks: List<TaskEntity>,
     val subtasks: List<SubtaskEntity>,
+    // Added in version 2. Older files do not have them.
+    val taskDateChanges: List<TaskDateChangeEntity> = emptyList(),
+    val events: List<EventEntity> = emptyList(),
+    val timeBlocks: List<TimeBlockEntity> = emptyList(),
+    val reminders: List<ReminderEntity> = emptyList(),
+    // Added in version 3.
+    val taskOccurrences: List<TaskOccurrenceEntity> = emptyList(),
+    val eventSkips: List<EventSkipEntity> = emptyList(),
+    val routines: List<RoutineEntity> = emptyList(),
+    val habits: List<HabitEntity> = emptyList(),
+    val habitSchedules: List<HabitScheduleEntity> = emptyList(),
+    val habitEntries: List<HabitEntryEntity> = emptyList(),
 ) {
     val visibleTaskCount: Int get() = tasks.count { it.deletedAt == null }
+    val visibleEventCount: Int get() = events.count { it.deletedAt == null }
+
+    /** Such as "12 tasks, 3 events and 1 habit". */
+    val contents: String
+        get() = "${counted(visibleTaskCount, "task")}, ${counted(visibleEventCount, "event")} and " +
+            counted(habits.count { it.deletedAt == null }, "habit")
+
+    private fun counted(count: Int, name: String) = if (count == 1) "1 $name" else "$count ${name}s"
 
     companion object {
         const val FORMAT = "jivanos-backup"
-        const val VERSION = 1
+        const val VERSION = 3
     }
 }
 
@@ -50,7 +73,9 @@ object BackupCodec {
             backup.subtasks.map { it.id }.toSet().size == backup.subtasks.size &&
             backup.subtasks.all { it.taskId in taskIds } &&
             backup.tasks.all { it.isValid() } &&
-            backup.subtasks.all { it.title.isNotBlank() }
+            backup.subtasks.all { it.title.isNotBlank() } &&
+            backup.hasValidCalendar(taskIds) &&
+            backup.hasValidHabits(taskIds)
         if (!consistent) throw BackupException("This backup is damaged, so nothing was changed.")
         return backup
     }
@@ -58,7 +83,58 @@ object BackupCodec {
     private fun TaskEntity.isValid(): Boolean = title.isNotBlank() &&
         startDate.isDateOrNull() &&
         dueDate.isDateOrNull() &&
-        (estimateMinutes == null || estimateMinutes > 0)
+        (estimateMinutes == null || estimateMinutes > 0) &&
+        recurrence.isRuleOrNull() && occurrenceDay.isDateOrNull() &&
+        (recurrence == null) == (occurrenceDay == null)
+
+    private fun Backup.hasValidCalendar(taskIds: Set<String>): Boolean {
+        val idLists = listOf(
+            taskDateChanges.map { it.id }, events.map { it.id }, timeBlocks.map { it.id }, reminders.map { it.id },
+        )
+        return idLists.all { it.toSet().size == it.size } &&
+            taskDateChanges.all { change ->
+                change.taskId in taskIds &&
+                    listOf(change.oldStart, change.oldDue, change.newStart, change.newDue).all { it.isDateOrNull() }
+            } &&
+            events.all { it.isValid() } &&
+            timeBlocks.all { it.taskId in taskIds && it.endAt > it.startAt && it.zone.isZone() } &&
+            reminders.all { it.isValid() }
+    }
+
+    private fun Backup.hasValidHabits(taskIds: Set<String>): Boolean {
+        val habitIds = habits.map { it.id }.toSet()
+        val eventIds = events.map { it.id }.toSet()
+        val idLists = listOf(
+            taskOccurrences.map { it.id }, eventSkips.map { it.id }, routines.map { it.id }, habits.map { it.id },
+            habitSchedules.map { it.id }, habitEntries.map { it.id }, habitEntries.map { it.habitId to it.day },
+        )
+        return idLists.all { it.toSet().size == it.size } &&
+            taskOccurrences.all { it.taskId in taskIds && it.day.isDateOrNull() } &&
+            eventSkips.all { it.eventId in eventIds && it.day.isDateOrNull() } &&
+            habits.all { it.name.isNotBlank() && it.minimum > 0 && (it.ideal == null || it.ideal >= it.minimum) } &&
+            habitSchedules.all { schedule ->
+                schedule.habitId in habitIds && schedule.fromDay.isDateOrNull() && schedule.timesPerWeek in 0..7 &&
+                    schedule.weekdays.all { name -> DayOfWeek.entries.any { it.name == name } }
+            } &&
+            habitEntries.all { it.habitId in habitIds && it.day.isDateOrNull() && it.amount >= 0 }
+    }
+
+    /** A repeating item needs a readable rule, and a repeating task also needs its day. */
+    private fun String?.isRuleOrNull(): Boolean = this == null || Recurrence.parse(this) != null
+
+    private fun EventEntity.isValid(): Boolean = title.isNotBlank() && zone.isZone() && recurrence.isRuleOrNull() && if (allDay) {
+        startDate != null && endDate != null && startDate.isDateOrNull() && endDate.isDateOrNull() &&
+            LocalDate.parse(startDate) <= LocalDate.parse(endDate)
+    } else {
+        startAt != null && endAt != null && endAt > startAt
+    }
+
+    private fun ReminderEntity.isValid(): Boolean =
+        (minutesBefore == null) != (minuteOfDay == null) &&
+            (minutesBefore == null || minutesBefore >= 0) &&
+            (minuteOfDay == null || minuteOfDay in 0..1439)
+
+    private fun String.isZone(): Boolean = runCatching { ZoneId.of(this) }.isSuccess
 
     private fun String?.isDateOrNull(): Boolean =
         this == null || runCatching { LocalDate.parse(this) }.isSuccess

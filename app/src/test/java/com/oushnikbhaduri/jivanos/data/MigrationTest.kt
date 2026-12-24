@@ -1,0 +1,73 @@
+package com.oushnikbhaduri.jivanos.data
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Builds real databases of earlier versions from the committed schema files, then opens them. */
+@RunWith(AndroidJUnit4::class)
+class MigrationTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    private fun createOldDatabase(version: Int, name: String, fill: (SQLiteDatabase) -> Unit) {
+        val file = File("schemas/${JivanDatabase::class.java.name}/$version.json")
+        val schema = Json.parseToJsonElement(file.readText()).jsonObject.getValue("database").jsonObject
+        val path = context.getDatabasePath(name).apply { parentFile!!.mkdirs() }
+        SQLiteDatabase.openOrCreateDatabase(path, null).use { database ->
+            schema.getValue("entities").jsonArray.map { it.jsonObject }.forEach { table ->
+                val tableName = table.getValue("tableName").jsonPrimitive.content
+                val indices = table["indices"]?.jsonArray.orEmpty().map { it.jsonObject }
+                (listOf(table) + indices).forEach {
+                    database.execSQL(it.getValue("createSql").jsonPrimitive.content.replace("\${TABLE_NAME}", tableName))
+                }
+            }
+            schema.getValue("setupQueries").jsonArray.forEach { database.execSQL(it.jsonPrimitive.content) }
+            database.version = version
+            fill(database)
+        }
+    }
+
+    @Test
+    fun `calendar from version 2 survives the upgrade`() = runBlocking {
+        createOldDatabase(2, "two.db") {
+            it.execSQL("INSERT INTO events VALUES ('e', 'Class', '', NULL, 0, NULL, NULL, 10, 20, 'UTC', 1, 2, NULL)")
+            it.execSQL("INSERT INTO reminders VALUES ('r', 'EVENT', 'e', 5, NULL, 1, 2, NULL)")
+        }
+        val database = Room.databaseBuilder(context, JivanDatabase::class.java, "two.db").build()
+        val backup = BackupRepository(database.backupDao()).createBackup()
+        assertEquals("Class" to null, backup.events.single().let { it.title to it.recurrence })
+        assertEquals(5, backup.reminders.single().minutesBefore)
+        database.close()
+    }
+
+    @Test
+    fun `tasks from version 1 survive the upgrade`() = runBlocking {
+        createOldDatabase(1, "old.db") {
+            it.execSQL(
+                "INSERT INTO tasks VALUES ('t', 'Essay', 'Notes', 'HIGH', 'College', '[\"exam\"]', NULL, " +
+                    "'2026-12-31', 45, NULL, NULL, 1, 2, NULL)",
+            )
+            it.execSQL("INSERT INTO subtasks VALUES ('s', 't', 'Step', 1, 0, 1, 2, NULL)")
+        }
+        val database = Room.databaseBuilder(context, JivanDatabase::class.java, "old.db").build()
+        val task = TaskRepository(database.taskDao()).find("t")!!
+        assertEquals("Essay", task.title)
+        assertEquals(listOf("exam"), task.tags)
+        assertEquals("2026-12-31", task.dueDate.toString())
+        assertEquals(listOf(true), task.subtasks.map { it.isDone })
+        val backup = BackupRepository(database.backupDao()).createBackup()
+        assertEquals(listOf(1, 1, 0, 0), listOf(backup.tasks, backup.subtasks, backup.events, backup.reminders).map { it.size })
+        database.close()
+    }
+}

@@ -15,16 +15,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,7 +28,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -41,14 +35,22 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.oushnikbhaduri.jivanos.R
+import com.oushnikbhaduri.jivanos.domain.AgendaItem
+import com.oushnikbhaduri.jivanos.domain.OccurrenceState
 import com.oushnikbhaduri.jivanos.domain.Priority
 import com.oushnikbhaduri.jivanos.domain.Subtask
+import com.oushnikbhaduri.jivanos.domain.TaskDateChange
+import com.oushnikbhaduri.jivanos.domain.TaskOccurrence
+import com.oushnikbhaduri.jivanos.domain.describe
 import com.oushnikbhaduri.jivanos.domain.formatDay
+import com.oushnikbhaduri.jivanos.domain.timeText
+import com.oushnikbhaduri.jivanos.ui.ActionIcon
 import com.oushnikbhaduri.jivanos.ui.ChoiceChip
+import com.oushnikbhaduri.jivanos.ui.DateField
+import com.oushnikbhaduri.jivanos.ui.RepeatFields
 import com.oushnikbhaduri.jivanos.ui.SectionLabel
-import java.time.Instant
+import com.oushnikbhaduri.jivanos.ui.TimeField
 import java.time.LocalDate
-import java.time.ZoneOffset
 
 private val sentences = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
 
@@ -57,6 +59,14 @@ fun TaskEditorScreen(
     state: EditorState,
     today: LocalDate,
     categories: List<String>,
+    dateChanges: List<TaskDateChange>,
+    plannedTime: List<AgendaItem>,
+    onPlanTime: () -> Unit,
+    onOpenBlock: (String) -> Unit,
+    onReminderAdded: () -> Unit,
+    occurrences: List<TaskOccurrence>,
+    onSkip: () -> Unit,
+    onSeparate: () -> Unit,
     onEdit: ((TaskDraft) -> TaskDraft) -> Unit,
     onSave: () -> Unit,
     onArchive: (Boolean) -> Unit,
@@ -84,7 +94,7 @@ fun TaskEditorScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            EditorIcon(R.drawable.ic_back, "Back", leave)
+            ActionIcon(R.drawable.ic_back, "Back", leave)
             Text(
                 text = "Task",
                 style = MaterialTheme.typography.titleLarge,
@@ -92,15 +102,23 @@ fun TaskEditorScreen(
                 modifier = Modifier.weight(1f).padding(start = 4.dp),
             )
             val archived = task.archivedAt != null
-            EditorIcon(R.drawable.ic_archive, if (archived) "Move out of archive" else "Archive") {
+            ActionIcon(R.drawable.ic_archive, if (archived) "Move out of archive" else "Archive") {
                 onArchive(!archived)
             }
-            EditorIcon(R.drawable.ic_delete, "Delete", onDelete)
+            ActionIcon(R.drawable.ic_delete, "Delete", onDelete)
         }
         EditorForm(
             draft = state.draft,
             today = today,
             categories = categories,
+            dateChanges = dateChanges,
+            plannedTime = plannedTime,
+            onPlanTime = onPlanTime,
+            onOpenBlock = onOpenBlock,
+            onReminderAdded = onReminderAdded,
+            seriesActions = {
+                if (task.recurrence != null && !state.hasChanges) SeriesActions(occurrences, onSkip, onSeparate)
+            },
             onEdit = onEdit,
             modifier = Modifier.weight(1f),
         )
@@ -122,6 +140,12 @@ private fun EditorForm(
     draft: TaskDraft,
     today: LocalDate,
     categories: List<String>,
+    dateChanges: List<TaskDateChange>,
+    plannedTime: List<AgendaItem>,
+    onPlanTime: () -> Unit,
+    onOpenBlock: (String) -> Unit,
+    onReminderAdded: () -> Unit,
+    seriesActions: @Composable () -> Unit,
     onEdit: ((TaskDraft) -> TaskDraft) -> Unit,
     modifier: Modifier,
 ) {
@@ -146,8 +170,43 @@ private fun EditorForm(
         )
 
         SectionLabel("Dates")
-        DateField("Start", draft.startDate, today) { date -> onEdit { it.copy(startDate = date) } }
-        DateField("Due", draft.dueDate, today) { date -> onEdit { it.copy(dueDate = date) } }
+        DateField("Start", draft.startDate, today, onClear = { onEdit { it.copy(startDate = null) } }) { date ->
+            onEdit { it.copy(startDate = date) }
+        }
+        DateField("Due", draft.dueDate, today, onClear = { onEdit { it.copy(dueDate = null) } }) { date ->
+            onEdit { it.copy(dueDate = date) }
+        }
+        if (draft.dueDate != null) {
+            TimeField(
+                "Reminder on due day",
+                draft.reminderTime,
+                onClear = { onEdit { it.copy(reminderTime = null) } },
+            ) { time ->
+                onEdit { it.copy(reminderTime = time) }
+                onReminderAdded()
+            }
+        }
+        dateChanges.take(5).forEach {
+            Text(
+                it.describe(today),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        RepeatFields(draft.recurrence, draft.dueDate ?: today, today) { rule ->
+            onEdit { it.copy(recurrence = rule, dueDate = if (rule == null) it.dueDate else it.dueDate ?: today) }
+        }
+        seriesActions()
+
+        SectionLabel("Planned time")
+        plannedTime.forEach { block ->
+            val day = block.start.toLocalDate()
+            TextButton(onClick = { onOpenBlock(block.id) }) {
+                Text("${formatDay(day, today).replaceFirstChar(Char::uppercase)}, ${block.timeText(day)}")
+            }
+        }
+        OutlinedButton(onClick = onPlanTime) { Text("Plan time") }
 
         SectionLabel("Priority")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -180,7 +239,7 @@ private fun EditorForm(
                 keyboardActions = KeyboardActions(onNext = { onEdit { it.withNewSubtaskAdded() } }),
                 modifier = Modifier.weight(1f),
             )
-            EditorIcon(R.drawable.ic_add, "Add subtask") { onEdit { it.withNewSubtaskAdded() } }
+            ActionIcon(R.drawable.ic_add, "Add subtask") { onEdit { it.withNewSubtaskAdded() } }
         }
 
         SectionLabel("Details")
@@ -216,6 +275,23 @@ private fun EditorForm(
 }
 
 @Composable
+private fun SeriesActions(occurrences: List<TaskOccurrence>, onSkip: () -> Unit, onSeparate: () -> Unit) {
+    fun count(state: OccurrenceState) = occurrences.count { it.state == state }
+    if (occurrences.isNotEmpty()) {
+        Text(
+            "So far: ${count(OccurrenceState.DONE)} done, ${count(OccurrenceState.SKIPPED)} skipped, " +
+                "${count(OccurrenceState.MISSED)} passed",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = onSkip) { Text("Skip this one") }
+        OutlinedButton(onClick = onSeparate) { Text("Make this one separate") }
+    }
+}
+
+@Composable
 private fun SubtaskRow(subtask: Subtask, onChange: (Subtask) -> Unit, onRemove: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Checkbox(
@@ -229,48 +305,6 @@ private fun SubtaskRow(subtask: Subtask, onChange: (Subtask) -> Unit, onRemove: 
             keyboardOptions = sentences,
             modifier = Modifier.weight(1f),
         )
-        EditorIcon(R.drawable.ic_close, "Remove subtask ${subtask.title}", onRemove)
-    }
-}
-
-@Composable
-private fun DateField(label: String, date: LocalDate?, today: LocalDate, onChange: (LocalDate?) -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.weight(1f)) {
-            Text(if (date == null) "$label: not set" else "$label: ${formatDay(date, today)}")
-        }
-        if (date != null) {
-            EditorIcon(R.drawable.ic_close, "Clear ${label.lowercase()} date") { onChange(null) }
-        }
-    }
-    if (open) {
-        // The Material picker describes days as UTC midnights.
-        val picker = rememberDatePickerState(
-            initialSelectedDateMillis =
-                (date ?: today).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        )
-        DatePickerDialog(
-            onDismissRequest = { open = false },
-            confirmButton = {
-                TextButton(
-                    enabled = picker.selectedDateMillis != null,
-                    onClick = {
-                        picker.selectedDateMillis?.let {
-                            onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
-                        }
-                        open = false
-                    },
-                ) { Text("Set date") }
-            },
-            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
-        ) { DatePicker(picker) }
-    }
-}
-
-@Composable
-private fun EditorIcon(icon: Int, description: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Icon(painterResource(icon), description, tint = MaterialTheme.colorScheme.primary)
+        ActionIcon(R.drawable.ic_close, "Remove subtask ${subtask.title}", onRemove)
     }
 }

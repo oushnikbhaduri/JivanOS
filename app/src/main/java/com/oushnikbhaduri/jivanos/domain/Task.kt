@@ -18,6 +18,20 @@ data class Subtask(
     val isDone: Boolean = false,
 )
 
+enum class OccurrenceState { DONE, SKIPPED, MISSED }
+
+/** What happened to one day of a repeating task. */
+data class TaskOccurrence(val taskId: String, val day: LocalDate, val state: OccurrenceState, val at: Long)
+
+/** One change to a task's dates, kept so a moved deadline is never hidden. */
+data class TaskDateChange(
+    val changedAt: Long,
+    val oldStart: LocalDate?,
+    val oldDue: LocalDate?,
+    val newStart: LocalDate?,
+    val newDue: LocalDate?,
+)
+
 /** Times ending in `At` are UTC milliseconds. Dates are calendar days with no time zone. */
 data class Task(
     val id: String,
@@ -33,6 +47,10 @@ data class Task(
     val completedAt: Long? = null,
     val archivedAt: Long? = null,
     val createdAt: Long = 0,
+    val updatedAt: Long = 0,
+    val recurrence: Recurrence? = null,
+    /** The day in the series that this copy stands for. It stays when only the due date moves. */
+    val occurrenceDay: LocalDate? = null,
 ) {
     val isDone: Boolean get() = completedAt != null
 }

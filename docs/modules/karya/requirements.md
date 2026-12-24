@@ -2,9 +2,9 @@
 
 > **Document Focus:** Behaviour of tasks in v0.1  
 > **Authority:** [`sad.md`](../../../sad.md) Section 4  
-> **Current Version:** `v1.0.1`  
+> **Current Version:** `v1.2.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0002`](../../changes/CR-2026-0002-v0.1-foundation-and-karya.md)  
+> **Associated CR:** [`CR-2026-0005`](../../changes/CR-2026-0005-v0.3-abhyasa-and-repetition.md)  
 > **Status:** `Active`  
 
 Karya captures, organises and completes tasks. Projects, repetition, time blocks and dependencies come in later versions.
@@ -46,11 +46,20 @@ Overdue tasks come first in Today, then higher priority. Lists update when the d
 - **KR-8:** A damaged, unrelated or newer file changes nothing and explains why.
 - **KR-9:** Everything works in airplane mode and survives a restart.
 
-Completing a task does not change its subtasks.
+- **KR-10:** Move a task to a later day in one step. Only dates that are too early change.
+- **KR-11:** Keep a history of start and due date changes, and show the latest five.
+- **KR-12:** Set one reminder time on the due day.
+
+- **KR-13:** Repeat a task daily, weekly, on chosen weekdays, every few days or monthly, with an optional end.
+- **KR-14:** Finishing or skipping handles one occurrence and opens the next with its subtasks undone.
+- **KR-15:** When later occurrences have come, only the latest stays open. Passed days are remembered without blame.
+- **KR-16:** One occurrence can become a separate task.
+
+Completing a task that does not repeat leaves its subtasks unchanged.
 
 ## 4. Home
 
-Home shows the date, quick capture, today's tasks, and small counts for today, done today and inbox.
+Home shows the date, quick capture, the next activity, what is later today, today's tasks, and small counts for today, done today and inbox.
 
 ---
 
@@ -60,3 +69,5 @@ Home shows the date, quick capture, today's tasks, and small counts for today, d
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | Initial version. |
 | `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | Marked active after authorization and implementation. |
+| `v1.1.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0004 | Added deferring, date history and due-day reminders. |
+| `v1.2.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0005 | Added repeating tasks. |

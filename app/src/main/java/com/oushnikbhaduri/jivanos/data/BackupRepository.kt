@@ -1,0 +1,126 @@
+package com.oushnikbhaduri.jivanos.data
+
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Upsert
+
+/** The only place that reads and replaces every module's tables, because a backup is complete. */
+@Dao
+interface BackupDao {
+    @Query("SELECT * FROM tasks ORDER BY createdAt, id")
+    suspend fun tasks(): List<TaskEntity>
+
+    @Query("SELECT * FROM subtasks ORDER BY taskId, sortOrder, id")
+    suspend fun subtasks(): List<SubtaskEntity>
+
+    @Query("SELECT * FROM task_date_changes ORDER BY createdAt, id")
+    suspend fun dateChanges(): List<TaskDateChangeEntity>
+
+    @Query("SELECT * FROM events ORDER BY createdAt, id")
+    suspend fun events(): List<EventEntity>
+
+    @Query("SELECT * FROM time_blocks ORDER BY createdAt, id")
+    suspend fun blocks(): List<TimeBlockEntity>
+
+    @Query("SELECT * FROM reminders ORDER BY createdAt, id")
+    suspend fun reminders(): List<ReminderEntity>
+
+    @Query("SELECT * FROM task_occurrences ORDER BY createdAt, id")
+    suspend fun occurrences(): List<TaskOccurrenceEntity>
+
+    @Query("SELECT * FROM event_skips ORDER BY createdAt, id")
+    suspend fun skips(): List<EventSkipEntity>
+
+    @Query("SELECT * FROM routines ORDER BY createdAt, id")
+    suspend fun routines(): List<RoutineEntity>
+
+    @Query("SELECT * FROM habits ORDER BY createdAt, id")
+    suspend fun habits(): List<HabitEntity>
+
+    @Query("SELECT * FROM habit_schedules ORDER BY createdAt, id")
+    suspend fun habitSchedules(): List<HabitScheduleEntity>
+
+    @Query("SELECT * FROM habit_entries ORDER BY createdAt, id")
+    suspend fun habitEntries(): List<HabitEntryEntity>
+
+    @Upsert suspend fun putTasks(rows: List<TaskEntity>)
+    @Upsert suspend fun putSubtasks(rows: List<SubtaskEntity>)
+    @Upsert suspend fun putDateChanges(rows: List<TaskDateChangeEntity>)
+    @Upsert suspend fun putEvents(rows: List<EventEntity>)
+    @Upsert suspend fun putBlocks(rows: List<TimeBlockEntity>)
+    @Upsert suspend fun putReminders(rows: List<ReminderEntity>)
+
+    @Upsert suspend fun putOccurrences(rows: List<TaskOccurrenceEntity>)
+    @Upsert suspend fun putSkips(rows: List<EventSkipEntity>)
+    @Upsert suspend fun putRoutines(rows: List<RoutineEntity>)
+    @Upsert suspend fun putHabits(rows: List<HabitEntity>)
+    @Upsert suspend fun putHabitSchedules(rows: List<HabitScheduleEntity>)
+    @Upsert suspend fun putHabitEntries(rows: List<HabitEntryEntity>)
+
+    @Query("DELETE FROM task_occurrences") suspend fun clearOccurrences()
+    @Query("DELETE FROM event_skips") suspend fun clearSkips()
+    @Query("DELETE FROM routines") suspend fun clearRoutines()
+    @Query("DELETE FROM habits") suspend fun clearHabits()
+    @Query("DELETE FROM habit_schedules") suspend fun clearHabitSchedules()
+    @Query("DELETE FROM habit_entries") suspend fun clearHabitEntries()
+    @Query("DELETE FROM tasks") suspend fun clearTasks()
+    @Query("DELETE FROM task_date_changes") suspend fun clearDateChanges()
+    @Query("DELETE FROM events") suspend fun clearEvents()
+    @Query("DELETE FROM time_blocks") suspend fun clearBlocks()
+    @Query("DELETE FROM reminders") suspend fun clearReminders()
+
+    @Transaction
+    suspend fun snapshot(exportedAt: Long) = Backup(
+        exportedAt = exportedAt,
+        tasks = tasks(),
+        subtasks = subtasks(),
+        taskDateChanges = dateChanges(),
+        events = events(),
+        timeBlocks = blocks(),
+        reminders = reminders(),
+        taskOccurrences = occurrences(),
+        eventSkips = skips(),
+        routines = routines(),
+        habits = habits(),
+        habitSchedules = habitSchedules(),
+        habitEntries = habitEntries(),
+    )
+
+    /** Runs in one transaction: if any row fails, the existing data stays as it was. */
+    @Transaction
+    suspend fun replaceAll(backup: Backup) {
+        clearTasks() // Subtasks go with their tasks.
+        clearDateChanges()
+        clearEvents()
+        clearBlocks()
+        clearReminders()
+        clearOccurrences()
+        clearSkips()
+        clearRoutines()
+        clearHabits()
+        clearHabitSchedules()
+        clearHabitEntries()
+        putTasks(backup.tasks)
+        putOccurrences(backup.taskOccurrences)
+        putSkips(backup.eventSkips)
+        putRoutines(backup.routines)
+        putHabits(backup.habits)
+        putHabitSchedules(backup.habitSchedules)
+        putHabitEntries(backup.habitEntries)
+        putSubtasks(backup.subtasks)
+        putDateChanges(backup.taskDateChanges)
+        putEvents(backup.events)
+        putBlocks(backup.timeBlocks)
+        putReminders(backup.reminders)
+    }
+}
+
+class BackupRepository(
+    private val dao: BackupDao,
+    private val now: () -> Long = System::currentTimeMillis,
+) {
+    suspend fun createBackup(): Backup = dao.snapshot(now())
+
+    suspend fun restore(backup: Backup) = dao.replaceAll(backup)
+}

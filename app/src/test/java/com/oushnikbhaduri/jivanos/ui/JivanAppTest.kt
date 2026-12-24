@@ -19,12 +19,22 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.oushnikbhaduri.jivanos.JivanApplication
 import com.oushnikbhaduri.jivanos.MainActivity
 import com.oushnikbhaduri.jivanos.data.BackupCodec
+import com.oushnikbhaduri.jivanos.domain.CalendarEvent
+import com.oushnikbhaduri.jivanos.domain.Frequency
+import com.oushnikbhaduri.jivanos.domain.Habit
+import com.oushnikbhaduri.jivanos.domain.HabitEntry
+import com.oushnikbhaduri.jivanos.domain.HabitSchedule
 import com.oushnikbhaduri.jivanos.domain.Priority
+import com.oushnikbhaduri.jivanos.domain.Recurrence
+import com.oushnikbhaduri.jivanos.domain.ScheduleKind
 import com.oushnikbhaduri.jivanos.domain.Subtask
 import com.oushnikbhaduri.jivanos.domain.Task
+import com.oushnikbhaduri.jivanos.domain.TimeBlock
+import com.oushnikbhaduri.jivanos.domain.toMillis
 import com.oushnikbhaduri.jivanos.ui.backup.BackupViewModel
 import java.io.File
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -97,7 +107,7 @@ class JivanAppTest {
         compose.onNodeWithText("No date").assertIsDisplayed()
         compose.onNodeWithText("Add details").performClick()
         waitForText("Estimate in minutes")
-        assertEquals("Call home", runBlocking { container.tasks.createBackup() }.tasks.single().title)
+        assertEquals("Call home", runBlocking { container.backups.createBackup() }.tasks.single().title)
         compose.onNodeWithContentDescription("Back").performClick()
 
         compose.onNodeWithText("Karya").performClick()
@@ -107,7 +117,7 @@ class JivanAppTest {
         waitForText("Inbox is clear")
         compose.onNodeWithText("Undo").performClick()
         waitForText("Call home")
-        assertNull(runBlocking { container.tasks.createBackup() }.tasks.single().completedAt)
+        assertNull(runBlocking { container.backups.createBackup() }.tasks.single().completedAt)
     }
 
     @Test
@@ -158,16 +168,16 @@ class JivanAppTest {
     fun `a backup file is saved, checked and restored`() {
         runBlocking { container.tasks.capture("Precious", today) }
         val files = compose.activity.contentResolver
-        val viewModel = BackupViewModel(container.tasks, container.messenger, files)
+        val viewModel = BackupViewModel(container.backups, container.messenger, files)
         val file = File(compose.activity.cacheDir, "backup.json").apply { writeText("old text ".repeat(1_000)) }
         val uri = Uri.fromFile(file)
 
         compose.runOnUiThread { viewModel.export(uri) }
         waitFor { viewModel.state.value.message != null }
-        assertEquals("Backup saved and checked: 1 tasks.", viewModel.state.value.message)
+        assertEquals("Backup saved and checked: 1 task, 0 events and 0 habits.", viewModel.state.value.message)
         assertEquals("Precious", BackupCodec.decode(file.readText()).tasks.single().title)
 
-        runBlocking { container.tasks.createBackup().tasks.forEach { container.tasks.setDeleted(it.id, true) } }
+        runBlocking { container.backups.createBackup().tasks.forEach { container.tasks.setDeleted(it.id, true) } }
         compose.runOnUiThread { viewModel.open(uri) }
         waitFor { viewModel.state.value.pending != null }
         compose.runOnUiThread { viewModel.confirmRestore() }
@@ -177,7 +187,7 @@ class JivanAppTest {
         file.writeText("not a backup")
         compose.runOnUiThread { viewModel.open(uri) }
         waitFor { viewModel.state.value.message?.contains("not a readable") == true }
-        assertNotNull(runBlocking { container.tasks.createBackup() }.tasks.single { it.title == "Precious" })
+        assertNotNull(runBlocking { container.backups.createBackup() }.tasks.single { it.title == "Precious" })
     }
 
     @Test
@@ -186,7 +196,171 @@ class JivanAppTest {
         assertEquals(PackageManager.PERMISSION_DENIED, context.checkSelfPermission(Manifest.permission.INTERNET))
         val requested = context.packageManager
             .getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
-        assertTrue(requested.toList().toString(), requested.none { it.startsWith("android.permission.") })
+        val expected = listOf("POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "USE_EXACT_ALARM", "SCHEDULE_EXACT_ALARM")
+        val android = requested.filter { it.startsWith("android.permission.") }.map { it.substringAfterLast('.') }
+        assertTrue(android.toString(), expected.containsAll(android))
+    }
+
+    private fun addSampleEvents() = runBlocking {
+        val zone = ZoneId.systemDefault()
+        fun at(hour: Int, minute: Int = 0) = today.atTime(hour, minute).toMillis(zone)
+        fun event(title: String, from: Long, to: Long) =
+            CalendarEvent(title, title, false, startAt = from, endAt = to, zone = zone.id, category = "College")
+        container.calendar.saveEvent(event("Mathematics class", at(9), at(10)), emptySet())
+        container.calendar.saveEvent(event("Statistics lab", at(11), at(13)), emptySet())
+        container.calendar.saveEvent(event("Library visit", at(23), at(23, 59)), emptySet())
+        val festival = CalendarEvent("f", "Winter festival", true, today, today.plusDays(1), zone = zone.id)
+        container.calendar.saveEvent(festival, emptySet())
+        val task = "Finish statistics problem set"
+        container.calendar.saveBlock(TimeBlock("b", task, at(12), at(13), zone.id), emptySet())
+    }
+
+    @Test
+    fun `an overlapping event is saved only after a warning`() {
+        val zone = ZoneId.systemDefault()
+        val day = today.plusDays(1)
+        val busy = CalendarEvent(
+            "busy", "Mathematics class", false,
+            startAt = day.atTime(9, 30).toMillis(zone), endAt = day.atTime(10, 30).toMillis(zone), zone = zone.id,
+        )
+        runBlocking { container.calendar.saveEvent(busy, emptySet()) }
+        compose.onNodeWithText("Calendar").performClick()
+        waitForText("Mathematics class")
+        compose.onNodeWithContentDescription("Next day").performClick()
+        compose.onNodeWithContentDescription("New event").performClick()
+        waitForText("Give the event a title.")
+        compose.onNodeWithText("Title").performTextInput("Study group")
+        compose.onNodeWithText("Save").performClick()
+        waitForText("This time is already used")
+        assertEquals(1, runBlocking { container.backups.createBackup() }.events.size)
+        compose.onNodeWithText("Save anyway").performClick()
+        waitFor { runBlocking { container.backups.createBackup() }.events.size == 2 }
+        waitForText("Study group")
+    }
+
+    @Test
+    fun `a task can be moved to tomorrow and back`() {
+        val task = runBlocking { container.tasks.capture("Essay", today) }
+        waitForText("Essay")
+        compose.onNodeWithContentDescription("Move Essay to another day").performClick()
+        compose.onNodeWithText("Tomorrow").performClick()
+        waitForText("Moved to tomorrow")
+        assertEquals(today.plusDays(1), runBlocking { container.tasks.find(task.id)!!.dueDate })
+        compose.onNodeWithText("Undo").performClick()
+        waitForText("Essay")
+        assertEquals(today, runBlocking { container.tasks.find(task.id)!!.dueDate })
+    }
+
+    @Test
+    fun `time can be planned from a task`() {
+        runBlocking { container.tasks.capture("Essay", today) }
+        waitForText("Essay")
+        compose.onNodeWithText("Essay").performClick()
+        waitForText("Estimate in minutes")
+        compose.onNodeWithText("Plan time").performScrollTo().performClick()
+        waitForText("The deadline stays the same")
+        compose.onNodeWithText("Save").performClick()
+        waitFor { runBlocking { container.backups.createBackup() }.timeBlocks.size == 1 }
+        waitForText("Estimate in minutes")
+        val task = runBlocking { container.backups.createBackup() }.tasks.single()
+        assertEquals(today.toString(), task.dueDate)
+    }
+
+    @Test
+    fun `calendar screens for review`() {
+        addSampleTasks()
+        addSampleEvents()
+        waitForText("Winter festival")
+        screenshot("6-home-agenda")
+        compose.onNodeWithText("Calendar").performClick()
+        waitForText("Mathematics class")
+        screenshot("7-agenda")
+        compose.onNodeWithText("Day").performClick()
+        screenshot("8-day")
+        compose.onNodeWithText("Month").performClick()
+        screenshot("9-month")
+        compose.onNodeWithContentDescription("New event").performClick()
+        waitForText("Reminders")
+        screenshot("10-event")
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithContentDescription("Reminder settings").performClick()
+        waitForText("Test on this phone")
+        screenshot("11-reminders")
+    }
+
+    private fun addSampleHabits() = runBlocking {
+        val daily = HabitSchedule(today, ScheduleKind.DAILY)
+        suspend fun add(name: String, unit: String, minimum: Int, ideal: Int?, routine: String, schedule: HabitSchedule = daily) {
+            container.habits.save(Habit(name, name, unit, minimum, ideal, routine), schedule, today.minusDays(20))
+            (1L..6L).filter { it != 4L }.map(today::minusDays).forEach { container.habits.record(name, it, HabitEntry(it, minimum)) }
+        }
+        add("Read", "pages", 10, 30, "Morning")
+        add("Stretch", "minutes", 5, null, "Morning")
+        add("Evening walk", "minutes", 15, 40, "Evening", HabitSchedule(today, ScheduleKind.TIMES_PER_WEEK, timesPerWeek = 7))
+        container.habits.record("Stretch", today, HabitEntry(today, 5))
+    }
+
+    @Test
+    fun `a habit can be made checked and cleared`() {
+        compose.onNodeWithText("Habits").performClick()
+        waitForText("No habits yet")
+        compose.onNodeWithContentDescription("New habit").performClick()
+        waitForText("Give the habit a name.")
+        compose.onNodeWithText("Name").performTextInput("Read")
+        compose.onNodeWithText("Save").performClick()
+        waitForText("0 of 10 minutes")
+        compose.onNodeWithContentDescription("Read done").performClick()
+        waitForText("10 of 10 minutes")
+        compose.onNodeWithText("Undo").performClick()
+        waitForText("0 of 10 minutes")
+    }
+
+    @Test
+    fun `finishing a repeating task shows the next day`() {
+        val rule = Recurrence(today, Frequency.DAILY)
+        runBlocking { container.tasks.capture("Essay", today).let { container.tasks.save(it.copy(recurrence = rule, occurrenceDay = today)) } }
+        waitForText("Every day")
+        compose.onNodeWithContentDescription("Essay done").performClick()
+        waitForText("Done. Next tomorrow")
+        waitForText("Nothing planned for today")
+        compose.onNodeWithText("Undo").performClick()
+        waitForText("Essay")
+    }
+
+    @Test
+    fun `deleting one day of a repeating event keeps the rest`() {
+        val event = CalendarEvent("r", "Class", true, today, today, zone = "UTC", recurrence = Recurrence(today, Frequency.DAILY, count = 2))
+        runBlocking { container.calendar.saveEvent(event, emptySet()) }
+        compose.onNodeWithText("Calendar").performClick()
+        waitForText("Class")
+        compose.onAllNodes(hasText("Class"))[0].performClick()
+        waitForText("Last day")
+        compose.onNodeWithContentDescription("Delete").performClick()
+        waitForText("Earlier days stay as they are.")
+        compose.onNodeWithText("Only this one").performClick()
+        waitForText("This day was removed")
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("Class")).fetchSemanticsNodes().size == 1 }
+    }
+
+    @Test
+    fun `habit screens for review`() {
+        addSampleHabits()
+        compose.onNodeWithText("Habits").performClick()
+        waitForText("Evening walk")
+        screenshot("12-habits")
+        compose.onNodeWithText("Read").performClick()
+        waitForText("Current streak")
+        screenshot("13-habit")
+        compose.onNodeWithText("Edit habit").performScrollTo().performClick()
+        waitForText("Minimum, for a hard day")
+        screenshot("14-habit-editor")
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Calendar").performClick()
+        compose.onNodeWithContentDescription("New event").performClick()
+        waitForText("Give the event a title.")
+        compose.onNodeWithText("Weekly").performScrollTo().performClick()
+        screenshot("15-repeat")
     }
 
     @Test

@@ -2,9 +2,9 @@
 
 > **Document Focus:** System purpose, structure, invariants and constraints  
 > **Authority:** Project owner  
-> **Current Version:** `v1.0.1`  
+> **Current Version:** `v1.2.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0002`](docs/changes/CR-2026-0002-v0.1-foundation-and-karya.md)  
+> **Associated CR:** [`CR-2026-0005`](docs/changes/CR-2026-0005-v0.3-abhyasa-and-repetition.md)  
 > **Status:** `Proposed`  
 
 This is the highest technical authority in the repository. It becomes binding when the owner merges it.
@@ -35,7 +35,7 @@ flowchart TD
     REPO --> BACKUP["Backup file chosen by the user"]
 ```
 
-Status: `Implemented` for the foundation and Karya. The app starts as one Gradle module with packages for `domain`, `data` and `ui`.
+Status: `Implemented` for the foundation, Karya, Calendar and Abhyasa. The app starts as one Gradle module with packages for `domain`, `data` and `ui`.
 
 The domain package has no Android imports, so a later desktop version could reuse it.
 
@@ -52,6 +52,8 @@ The domain package has no Android imports, so a later desktop version could reus
 | Atmachintan | Reflection and summaries | v0.7 |
 
 Home combines what these modules expose. It owns no data.
+
+The backup component is the only one that reads every module's tables, because a backup must be complete.
 
 ## 5. Data invariants
 
@@ -93,3 +95,5 @@ Sync through a personal server is planned for v2.0 and needs its own decisions. 
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0001 | Initial version. |
 | `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | Recorded that the foundation and Karya are implemented. |
+| `v1.1.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0004 | Recorded that Calendar and reminders are implemented. |
+| `v1.2.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0005 | Recorded that Abhyasa and repetition are implemented. |

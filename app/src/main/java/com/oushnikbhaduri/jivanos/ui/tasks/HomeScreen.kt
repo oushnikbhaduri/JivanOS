@@ -22,15 +22,24 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.oushnikbhaduri.jivanos.R
+import com.oushnikbhaduri.jivanos.domain.AgendaItem
+import com.oushnikbhaduri.jivanos.domain.AgendaKind
+import com.oushnikbhaduri.jivanos.domain.Habit
 import com.oushnikbhaduri.jivanos.domain.Task
 import com.oushnikbhaduri.jivanos.domain.TaskList
 import com.oushnikbhaduri.jivanos.domain.completedOn
 import com.oushnikbhaduri.jivanos.domain.inList
+import com.oushnikbhaduri.jivanos.domain.isDueOn
+import com.oushnikbhaduri.jivanos.domain.nextActivity
+import com.oushnikbhaduri.jivanos.ui.AgendaCard
 import com.oushnikbhaduri.jivanos.ui.EmptyNote
 import com.oushnikbhaduri.jivanos.ui.PaperCard
 import com.oushnikbhaduri.jivanos.ui.ScreenHeader
 import com.oushnikbhaduri.jivanos.ui.SectionLabel
 import com.oushnikbhaduri.jivanos.ui.TaskCard
+import com.oushnikbhaduri.jivanos.ui.calendar.CalendarState
+import com.oushnikbhaduri.jivanos.ui.habits.HabitCard
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -39,6 +48,12 @@ private val fullDate = DateTimeFormatter.ofPattern("EEEE, d MMMM")
 @Composable
 fun HomeScreen(
     state: TasksState,
+    calendar: CalendarState,
+    habits: List<Habit>,
+    onHabitDone: (Habit, Boolean) -> Unit,
+    onOpenHabit: (Habit) -> Unit,
+    onOpenItem: (AgendaItem) -> Unit,
+    onDefer: (Task, LocalDate) -> Unit,
     onDoneChange: (Task, Boolean) -> Unit,
     onOpenTask: (Task) -> Unit,
     onOpenData: () -> Unit,
@@ -73,16 +88,43 @@ fun HomeScreen(
             ) {
                 val zone = ZoneId.systemDefault()
                 Count("Today", todayTasks.size, Modifier.weight(1f))
-                Count("Done today", state.tasks.completedOn(state.today, zone), Modifier.weight(1f))
+                Count("Done today", state.tasks.completedOn(state.today, zone, state.occurrences), Modifier.weight(1f))
                 Count("Inbox", state.tasks.inList(TaskList.INBOX, state.today).size, Modifier.weight(1f))
             }
+        }
+        val next = calendar.agenda.on(state.today).nextActivity(calendar.now)
+        if (next != null) {
+            item {
+                val label = if (next.start <= calendar.now) "Now" else "Next"
+                AgendaCard(next, state.today, { onOpenItem(next) }, label)
+            }
+        }
+        // Deadlines are left out, because those tasks are listed below.
+        val agenda = calendar.agenda.on(state.today)
+            .filter { it.kind != AgendaKind.DEADLINE && it != next && it.end > calendar.now }
+        if (agenda.isNotEmpty()) {
+            item { SectionLabel("Later today") }
+            items(agenda, key = { "${it.kind}-${it.id}-${it.start}" }) { AgendaCard(it, state.today, { onOpenItem(it) }) }
         }
         item { SectionLabel("Today's tasks") }
         if (state.loaded && todayTasks.isEmpty()) {
             item { EmptyNote("Nothing planned for today", "Tap New task to add something, or enjoy the space.") }
         }
         items(todayTasks, key = { it.id }) { task ->
-            TaskCard(task, state.today, { onDoneChange(task, it) }, { onOpenTask(task) })
+            TaskCard(
+                task,
+                state.today,
+                { onDoneChange(task, it) },
+                { onOpenTask(task) },
+                onDefer = { onDefer(task, it) },
+            )
+        }
+        val dueHabits = habits.filter { it.archivedAt == null && it.isDueOn(state.today) }
+        if (dueHabits.isNotEmpty()) {
+            item { SectionLabel("Today's habits") }
+            items(dueHabits, key = { "habit-${it.id}" }) { habit ->
+                HabitCard(habit, state.today, { onHabitDone(habit, it) }, { onOpenHabit(habit) })
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.oushnikbhaduri.jivanos.data
 
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Embedded
@@ -14,6 +15,7 @@ import androidx.room.Transaction
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.Upsert
+import com.oushnikbhaduri.jivanos.domain.OccurrenceState
 import com.oushnikbhaduri.jivanos.domain.Priority
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
@@ -42,6 +44,9 @@ data class TaskEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long?,
+    // Added in version 3. The default lets older backups open.
+    val recurrence: String? = null,
+    val occurrenceDay: String? = null,
 )
 
 @Serializable
@@ -71,6 +76,34 @@ data class SubtaskEntity(
 data class TaskWithSubtasks(
     @Embedded val task: TaskEntity,
     @Relation(parentColumn = "id", entityColumn = "taskId") val subtasks: List<SubtaskEntity>,
+)
+
+/** Written whenever a task's start or due date changes. */
+@Serializable
+@Entity(tableName = "task_date_changes", indices = [Index("taskId")])
+data class TaskDateChangeEntity(
+    @PrimaryKey val id: String,
+    val taskId: String,
+    val oldStart: String?,
+    val oldDue: String?,
+    val newStart: String?,
+    val newDue: String?,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val deletedAt: Long?,
+)
+
+/** One finished, skipped or missed day of a repeating task. */
+@Serializable
+@Entity(tableName = "task_occurrences", indices = [Index("taskId")])
+data class TaskOccurrenceEntity(
+    @PrimaryKey val id: String,
+    val taskId: String,
+    val day: String,
+    val state: OccurrenceState,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val deletedAt: Long?,
 )
 
 class Converters {
@@ -106,35 +139,65 @@ interface TaskDao {
     @Query("UPDATE tasks SET deletedAt = :deletedAt, updatedAt = :now WHERE id = :id")
     suspend fun setDeleted(id: String, deletedAt: Long?, now: Long)
 
-    @Query("SELECT * FROM tasks ORDER BY createdAt, id")
-    suspend fun allTasks(): List<TaskEntity>
+    @Upsert
+    suspend fun upsertDateChanges(changes: List<TaskDateChangeEntity>)
 
-    @Query("SELECT * FROM subtasks ORDER BY taskId, sortOrder, id")
-    suspend fun allSubtasks(): List<SubtaskEntity>
+    @Query("SELECT * FROM task_date_changes WHERE taskId = :taskId AND deletedAt IS NULL ORDER BY createdAt DESC")
+    fun observeDateChanges(taskId: String): Flow<List<TaskDateChangeEntity>>
 
-    @Query("DELETE FROM tasks")
-    suspend fun clearTasks()
+    @Upsert
+    suspend fun upsertOccurrences(occurrences: List<TaskOccurrenceEntity>)
 
+    @Query("SELECT * FROM task_occurrences WHERE deletedAt IS NULL")
+    fun observeOccurrences(): Flow<List<TaskOccurrenceEntity>>
+
+    /** Moves a repeating task on and records what happened to the days before. */
     @Transaction
-    suspend fun saveTask(task: TaskEntity, subtasks: List<SubtaskEntity>) {
+    suspend fun saveSeries(
+        task: TaskEntity,
+        subtasks: List<SubtaskEntity>,
+        occurrences: List<TaskOccurrenceEntity>,
+    ) {
         upsertTasks(listOf(task))
         upsertSubtasks(subtasks)
+        upsertOccurrences(occurrences)
     }
 
     @Transaction
-    suspend fun snapshot(): Pair<List<TaskEntity>, List<SubtaskEntity>> = allTasks() to allSubtasks()
-
-    /** Runs in one transaction: if any row fails, the existing data stays as it was. */
-    @Transaction
-    suspend fun replaceAll(tasks: List<TaskEntity>, subtasks: List<SubtaskEntity>) {
-        clearTasks()
-        upsertTasks(tasks)
+    suspend fun saveTask(task: TaskEntity, subtasks: List<SubtaskEntity>, dateChange: TaskDateChangeEntity?) {
+        upsertTasks(listOf(task))
         upsertSubtasks(subtasks)
+        upsertDateChanges(listOfNotNull(dateChange))
     }
 }
 
-@Database(entities = [TaskEntity::class, SubtaskEntity::class], version = 1, exportSchema = true)
+@Database(
+    entities = [
+        TaskEntity::class,
+        SubtaskEntity::class,
+        TaskDateChangeEntity::class,
+        EventEntity::class,
+        TimeBlockEntity::class,
+        ReminderEntity::class,
+        TaskOccurrenceEntity::class,
+        EventSkipEntity::class,
+        RoutineEntity::class,
+        HabitEntity::class,
+        HabitScheduleEntity::class,
+        HabitEntryEntity::class,
+    ],
+    version = 3,
+    exportSchema = true,
+    // These versions only add tables and optional columns, so Room can write the steps itself.
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+    ],
+)
 @TypeConverters(Converters::class)
 abstract class JivanDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
+    abstract fun calendarDao(): CalendarDao
+    abstract fun habitDao(): HabitDao
+    abstract fun backupDao(): BackupDao
 }

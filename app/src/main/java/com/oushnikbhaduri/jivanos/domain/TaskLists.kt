@@ -48,6 +48,9 @@ fun List<Task>.inList(list: TaskList, today: LocalDate): List<Task> {
     }
 }
 
-fun List<Task>.completedOn(day: LocalDate, zone: ZoneId): Int = count { task ->
-    task.completedAt?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() } == day
+/** Tasks finished on a day, with each finished occurrence of a repeating task counted once. */
+fun List<Task>.completedOn(day: LocalDate, zone: ZoneId, occurrences: List<TaskOccurrence> = emptyList()): Int {
+    fun isOnDay(millis: Long) = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate() == day
+    return count { it.recurrence == null && it.completedAt?.let(::isOnDay) == true } +
+        occurrences.count { it.state == OccurrenceState.DONE && isOnDay(it.at) }
 }
