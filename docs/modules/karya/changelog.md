@@ -4,6 +4,12 @@ Based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (CR-2026-0010)
+
+- Encrypted manual and automatic backups
+- Delete all data
+- Unsaved task text survives Android closing the app
+
 ### Added (CR-2026-0006)
 
 - Projects with their own page and progress count
