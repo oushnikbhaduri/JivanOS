@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -33,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.oushnikbhaduri.jivanos.ui.ChoiceChip
 import java.time.LocalDate
 
 private enum class CaptureDay(val label: String, val offset: Long?) {
@@ -100,11 +100,7 @@ fun QuickCaptureForm(
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CaptureDay.entries.forEach { option ->
-                FilterChip(
-                    selected = option == day,
-                    onClick = { day = option },
-                    label = { Text(option.label) },
-                )
+                ChoiceChip(option.label, option == day) { day = option }
             }
         }
         lastAdded?.let {

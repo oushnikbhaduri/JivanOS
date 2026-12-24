@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.oushnikbhaduri.jivanos.domain.Task
 import com.oushnikbhaduri.jivanos.domain.TaskList
 import com.oushnikbhaduri.jivanos.domain.inList
+import com.oushnikbhaduri.jivanos.ui.ChoiceChip
 import com.oushnikbhaduri.jivanos.ui.EmptyNote
 import com.oushnikbhaduri.jivanos.ui.ScreenHeader
 import com.oushnikbhaduri.jivanos.ui.TaskCard
@@ -43,11 +42,9 @@ fun KaryaScreen(
             ) {
                 TaskList.entries.forEach { list ->
                     val count = state.tasks.inList(list, state.today).size
-                    FilterChip(
-                        selected = list == selected,
-                        onClick = { selected = list },
-                        label = { Text(if (count == 0) list.label else "${list.label} $count") },
-                    )
+                    ChoiceChip(if (count == 0) list.label else "${list.label} $count", list == selected) {
+                        selected = list
+                    }
                 }
             }
         }

@@ -17,7 +17,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +44,7 @@ import com.oushnikbhaduri.jivanos.R
 import com.oushnikbhaduri.jivanos.domain.Priority
 import com.oushnikbhaduri.jivanos.domain.Subtask
 import com.oushnikbhaduri.jivanos.domain.formatDay
+import com.oushnikbhaduri.jivanos.ui.ChoiceChip
 import com.oushnikbhaduri.jivanos.ui.SectionLabel
 import java.time.Instant
 import java.time.LocalDate
@@ -152,11 +152,9 @@ private fun EditorForm(
         SectionLabel("Priority")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Priority.entries.forEach { priority ->
-                FilterChip(
-                    selected = priority == draft.priority,
-                    onClick = { onEdit { it.copy(priority = priority) } },
-                    label = { Text(priority.label) },
-                )
+                ChoiceChip(priority.label, priority == draft.priority) {
+                    onEdit { it.copy(priority = priority) }
+                }
             }
         }
 
@@ -204,11 +202,7 @@ private fun EditorForm(
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             categories.filter { it != draft.category.trim() }.take(6).forEach { category ->
-                FilterChip(
-                    selected = false,
-                    onClick = { onEdit { it.copy(category = category) } },
-                    label = { Text(category) },
-                )
+                ChoiceChip(category, selected = false) { onEdit { it.copy(category = category) } }
             }
         }
         OutlinedTextField(
