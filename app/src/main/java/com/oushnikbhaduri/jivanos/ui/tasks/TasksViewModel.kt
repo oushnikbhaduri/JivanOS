@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.oushnikbhaduri.jivanos.data.TaskRepository
 import com.oushnikbhaduri.jivanos.domain.Task
+import com.oushnikbhaduri.jivanos.domain.deferredTo
+import com.oushnikbhaduri.jivanos.domain.formatDay
 import com.oushnikbhaduri.jivanos.ui.Messenger
 import java.time.LocalDate
 import kotlinx.coroutines.delay
@@ -51,6 +53,14 @@ class TasksViewModel(
                 // Keeps the first completion time when a reopened task is undone.
                 repository.setCompletedAt(task.id, task.completedAt)
             }
+        }
+    }
+
+    /** Moves a task forward in one step. The change is kept in its date history. */
+    fun defer(task: Task, target: LocalDate) {
+        viewModelScope.launch {
+            repository.save(task.deferredTo(target))
+            messenger.show("Moved to ${formatDay(target, state.value.today)}") { repository.save(task) }
         }
     }
 

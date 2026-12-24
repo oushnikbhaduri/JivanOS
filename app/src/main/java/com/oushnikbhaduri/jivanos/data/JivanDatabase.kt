@@ -1,5 +1,6 @@
 package com.oushnikbhaduri.jivanos.data
 
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Embedded
@@ -73,6 +74,21 @@ data class TaskWithSubtasks(
     @Relation(parentColumn = "id", entityColumn = "taskId") val subtasks: List<SubtaskEntity>,
 )
 
+/** Written whenever a task's start or due date changes. */
+@Serializable
+@Entity(tableName = "task_date_changes", indices = [Index("taskId")])
+data class TaskDateChangeEntity(
+    @PrimaryKey val id: String,
+    val taskId: String,
+    val oldStart: String?,
+    val oldDue: String?,
+    val newStart: String?,
+    val newDue: String?,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val deletedAt: Long?,
+)
+
 class Converters {
     @TypeConverter
     fun tagsToText(tags: List<String>): String = Json.encodeToString(tags)
@@ -106,35 +122,37 @@ interface TaskDao {
     @Query("UPDATE tasks SET deletedAt = :deletedAt, updatedAt = :now WHERE id = :id")
     suspend fun setDeleted(id: String, deletedAt: Long?, now: Long)
 
-    @Query("SELECT * FROM tasks ORDER BY createdAt, id")
-    suspend fun allTasks(): List<TaskEntity>
+    @Upsert
+    suspend fun upsertDateChanges(changes: List<TaskDateChangeEntity>)
 
-    @Query("SELECT * FROM subtasks ORDER BY taskId, sortOrder, id")
-    suspend fun allSubtasks(): List<SubtaskEntity>
-
-    @Query("DELETE FROM tasks")
-    suspend fun clearTasks()
+    @Query("SELECT * FROM task_date_changes WHERE taskId = :taskId AND deletedAt IS NULL ORDER BY createdAt DESC")
+    fun observeDateChanges(taskId: String): Flow<List<TaskDateChangeEntity>>
 
     @Transaction
-    suspend fun saveTask(task: TaskEntity, subtasks: List<SubtaskEntity>) {
+    suspend fun saveTask(task: TaskEntity, subtasks: List<SubtaskEntity>, dateChange: TaskDateChangeEntity?) {
         upsertTasks(listOf(task))
         upsertSubtasks(subtasks)
-    }
-
-    @Transaction
-    suspend fun snapshot(): Pair<List<TaskEntity>, List<SubtaskEntity>> = allTasks() to allSubtasks()
-
-    /** Runs in one transaction: if any row fails, the existing data stays as it was. */
-    @Transaction
-    suspend fun replaceAll(tasks: List<TaskEntity>, subtasks: List<SubtaskEntity>) {
-        clearTasks()
-        upsertTasks(tasks)
-        upsertSubtasks(subtasks)
+        upsertDateChanges(listOfNotNull(dateChange))
     }
 }
 
-@Database(entities = [TaskEntity::class, SubtaskEntity::class], version = 1, exportSchema = true)
+@Database(
+    entities = [
+        TaskEntity::class,
+        SubtaskEntity::class,
+        TaskDateChangeEntity::class,
+        EventEntity::class,
+        TimeBlockEntity::class,
+        ReminderEntity::class,
+    ],
+    version = 2,
+    exportSchema = true,
+    // Version 2 only adds tables, so Room can write this step itself.
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 @TypeConverters(Converters::class)
 abstract class JivanDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
+    abstract fun calendarDao(): CalendarDao
+    abstract fun backupDao(): BackupDao
 }

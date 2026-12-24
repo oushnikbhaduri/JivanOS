@@ -2,16 +2,21 @@ package com.oushnikbhaduri.jivanos.ui.tasks
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.oushnikbhaduri.jivanos.data.CalendarRepository
 import com.oushnikbhaduri.jivanos.data.TaskRepository
 import com.oushnikbhaduri.jivanos.domain.Priority
+import com.oushnikbhaduri.jivanos.domain.ReminderOwner
 import com.oushnikbhaduri.jivanos.domain.Subtask
 import com.oushnikbhaduri.jivanos.domain.Task
 import com.oushnikbhaduri.jivanos.domain.parseTags
 import com.oushnikbhaduri.jivanos.ui.Messenger
 import java.time.LocalDate
+import java.time.LocalTime
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -27,6 +32,7 @@ data class TaskDraft(
     val estimate: String = "",
     val subtasks: List<Subtask> = emptyList(),
     val newSubtask: String = "",
+    val reminderTime: LocalTime? = null,
 ) {
     val problem: String?
         get() = when {
@@ -62,7 +68,7 @@ data class TaskDraft(
     )
 }
 
-fun Task.toDraft() = TaskDraft(
+fun Task.toDraft(reminderTime: LocalTime? = null) = TaskDraft(
     title = title,
     notes = notes,
     priority = priority,
@@ -72,30 +78,42 @@ fun Task.toDraft() = TaskDraft(
     dueDate = dueDate,
     estimate = estimateMinutes?.toString().orEmpty(),
     subtasks = subtasks,
+    reminderTime = reminderTime,
 )
 
 data class EditorState(
     val task: Task? = null,
     val draft: TaskDraft = TaskDraft(),
+    /** The form as it was opened, to notice unsaved changes. */
+    val original: TaskDraft = draft,
     val missing: Boolean = false,
     val saving: Boolean = false,
 ) {
-    val hasChanges: Boolean get() = task != null && draft != task.toDraft()
+    val hasChanges: Boolean get() = draft != original
 }
 
 class TaskEditorViewModel(
     private val taskId: String,
     private val repository: TaskRepository,
+    private val calendar: CalendarRepository,
     private val messenger: Messenger,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(EditorState())
     val state = mutableState.asStateFlow()
 
+    val dateChanges = repository.observeDateChanges(taskId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     init {
         viewModelScope.launch {
             val task = repository.find(taskId)
             mutableState.value =
-                if (task == null) EditorState(missing = true) else EditorState(task, task.toDraft())
+                if (task == null) {
+                    EditorState(missing = true)
+                } else {
+                    val minute = calendar.reminderTimes(ReminderOwner.TASK, taskId).firstOrNull()?.minuteOfDay
+                    EditorState(task, task.toDraft(minute?.let { LocalTime.ofSecondOfDay(it * 60L) }))
+                }
         }
     }
 
@@ -109,6 +127,8 @@ class TaskEditorViewModel(
         mutableState.value = current.copy(draft = draft, saving = true)
         viewModelScope.launch {
             repository.save(draft.applyTo(task))
+            val reminder = draft.reminderTime?.takeIf { draft.dueDate != null }
+            calendar.saveTaskReminder(taskId, reminder?.let { it.toSecondOfDay() / 60 })
             messenger.show("Task saved")
             onSaved()
         }

@@ -4,6 +4,11 @@ Based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (CR-2026-0004)
+
+- Planned time and date history in the task editor
+- Move a task to tomorrow, next week or another day in one step
+
 ### Added (CR-2026-0002)
 
 - Quick capture, with an optional due date of today or tomorrow

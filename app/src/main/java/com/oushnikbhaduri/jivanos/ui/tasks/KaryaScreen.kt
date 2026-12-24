@@ -21,12 +21,14 @@ import com.oushnikbhaduri.jivanos.ui.ChoiceChip
 import com.oushnikbhaduri.jivanos.ui.EmptyNote
 import com.oushnikbhaduri.jivanos.ui.ScreenHeader
 import com.oushnikbhaduri.jivanos.ui.TaskCard
+import java.time.LocalDate
 
 @Composable
 fun KaryaScreen(
     state: TasksState,
     onDoneChange: (Task, Boolean) -> Unit,
     onOpenTask: (Task) -> Unit,
+    onDefer: (Task, LocalDate) -> Unit,
 ) {
     var selected by rememberSaveable { mutableStateOf(TaskList.TODAY) }
     val tasks = state.tasks.inList(selected, state.today)
@@ -52,7 +54,13 @@ fun KaryaScreen(
             item { EmptyList(selected) }
         }
         items(tasks, key = { it.id }) { task ->
-            TaskCard(task, state.today, { onDoneChange(task, it) }, { onOpenTask(task) })
+            TaskCard(
+                task,
+                state.today,
+                { onDoneChange(task, it) },
+                { onOpenTask(task) },
+                onDefer = { day: LocalDate -> onDefer(task, day) }.takeIf { selected == TaskList.TODAY },
+            )
         }
     }
 }

@@ -22,6 +22,7 @@ class TaskRepositoryTest {
         Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), JivanDatabase::class.java).build()
     private var time = 1_000L
     private val repository = TaskRepository(database.taskDao()) { time++ }
+    private val backups = BackupRepository(database.backupDao()) { time++ }
 
     @After
     fun close() = database.close()
@@ -36,7 +37,8 @@ class TaskRepositoryTest {
             subtasks = listOf(Subtask("b", "Second"), Subtask("a", "First", true)),
         )
         repository.save(edited)
-        assertEquals(edited, repository.find(captured.id))
+        val saved = repository.find(captured.id)!!
+        assertEquals(edited.copy(updatedAt = saved.updatedAt), saved)
     }
 
     @Test
@@ -45,7 +47,7 @@ class TaskRepositoryTest {
         repository.save(task)
         repository.save(task.copy(subtasks = listOf(Subtask("b", "B"))))
         assertEquals(listOf("b"), repository.find(task.id)!!.subtasks.map { it.id })
-        assertTrue(repository.createBackup().subtasks.single { it.id == "a" }.deletedAt != null)
+        assertTrue(backups.createBackup().subtasks.single { it.id == "a" }.deletedAt != null)
     }
 
     @Test
@@ -61,7 +63,8 @@ class TaskRepositoryTest {
         assertNull(repository.find(task.id))
         assertTrue(repository.observeTasks().first().isEmpty())
         repository.setDeleted(task.id, false)
-        assertEquals(task, repository.find(task.id))
+        val restored = repository.find(task.id)!!
+        assertEquals(task.copy(updatedAt = restored.updatedAt), restored)
     }
 
     @Test
@@ -70,13 +73,13 @@ class TaskRepositoryTest {
         repository.save(task)
         val removed = repository.capture("Removed")
         repository.setDeleted(removed.id, true)
-        val exported = BackupCodec.decode(BackupCodec.encode(repository.createBackup()))
+        val exported = BackupCodec.decode(BackupCodec.encode(backups.createBackup()))
 
         repository.setDeleted(task.id, true)
         repository.capture("Added later")
-        repository.restore(exported)
+        backups.restore(exported)
 
-        val restored = repository.createBackup()
+        val restored = backups.createBackup()
         assertEquals(exported.tasks, restored.tasks)
         assertEquals(exported.subtasks, restored.subtasks)
         assertEquals(listOf("Keep"), repository.observeTasks().first().map { it.title })
@@ -85,10 +88,10 @@ class TaskRepositoryTest {
     @Test
     fun `a restore that fails halfway changes nothing`() = runBlocking {
         repository.capture("Safe")
-        val before = repository.createBackup()
+        val before = backups.createBackup()
         val orphan = SubtaskEntity("x", "missing", "Orphan", false, 0, 1, 1, null)
-        val result = runCatching { repository.restore(Backup(exportedAt = 1, tasks = emptyList(), subtasks = listOf(orphan))) }
+        val result = runCatching { backups.restore(Backup(exportedAt = 1, tasks = emptyList(), subtasks = listOf(orphan))) }
         assertTrue(result.exceptionOrNull() is SQLiteConstraintException)
-        assertEquals(before.tasks, repository.createBackup().tasks)
+        assertEquals(before.tasks, backups.createBackup().tasks)
     }
 }

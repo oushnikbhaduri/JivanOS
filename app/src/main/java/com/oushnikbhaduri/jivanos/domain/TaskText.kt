@@ -1,6 +1,7 @@
 package com.oushnikbhaduri.jivanos.domain
 
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 private val shortDate = DateTimeFormatter.ofPattern("EEE d MMM")
@@ -11,6 +12,32 @@ fun formatDay(date: LocalDate, today: LocalDate): String = when (date) {
     today.plusDays(1) -> "tomorrow"
     today.minusDays(1) -> "yesterday"
     else -> date.format(if (date.year == today.year) shortDate else shortDateWithYear)
+}
+
+private val clock = DateTimeFormatter.ofPattern("h:mm a")
+
+fun formatTime(time: LocalTime): String = time.format(clock)
+
+/** The time shown beside an agenda item on one day. A part that runs past the day is written out. */
+fun AgendaItem.timeText(day: LocalDate): String = when {
+    kind == AgendaKind.DEADLINE -> "Any time"
+    allDay -> "All day"
+    else -> {
+        val from = if (start.toLocalDate() < day) "earlier" else formatTime(start.toLocalTime())
+        val lastDay = end.minusNanos(1).toLocalDate()
+        val until = formatTime(end.toLocalTime()) + if (lastDay > day) " on ${lastDay.format(shortDate)}" else ""
+        "$from to $until"
+    }
+}
+
+fun TaskDateChange.describe(today: LocalDate): String {
+    fun line(name: String, old: LocalDate?, new: LocalDate?): String? = when {
+        old == new -> null
+        old == null -> "$name set to ${formatDay(new!!, today)}"
+        new == null -> "$name removed, was ${formatDay(old, today)}"
+        else -> "$name moved from ${formatDay(old, today)} to ${formatDay(new, today)}"
+    }
+    return listOfNotNull(line("Start", oldStart, newStart), line("Due", oldDue, newDue)).joinToString(". ")
 }
 
 fun formatMinutes(minutes: Int): String {

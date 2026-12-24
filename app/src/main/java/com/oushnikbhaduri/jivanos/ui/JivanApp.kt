@@ -1,5 +1,9 @@
 package com.oushnikbhaduri.jivanos.ui
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
@@ -32,6 +36,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -41,8 +46,17 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.oushnikbhaduri.jivanos.AppContainer
 import com.oushnikbhaduri.jivanos.R
+import com.oushnikbhaduri.jivanos.domain.AgendaItem
+import com.oushnikbhaduri.jivanos.domain.AgendaKind
+import com.oushnikbhaduri.jivanos.domain.ReminderOwner
 import com.oushnikbhaduri.jivanos.ui.backup.BackupScreen
 import com.oushnikbhaduri.jivanos.ui.backup.BackupViewModel
+import com.oushnikbhaduri.jivanos.ui.calendar.CalendarScreen
+import com.oushnikbhaduri.jivanos.ui.calendar.CalendarViewModel
+import com.oushnikbhaduri.jivanos.ui.calendar.PlanEditorScreen
+import com.oushnikbhaduri.jivanos.ui.calendar.PlanEditorViewModel
+import com.oushnikbhaduri.jivanos.ui.calendar.PlanTarget
+import com.oushnikbhaduri.jivanos.ui.calendar.ReminderSettingsScreen
 import com.oushnikbhaduri.jivanos.ui.tasks.HomeScreen
 import com.oushnikbhaduri.jivanos.ui.tasks.KaryaScreen
 import com.oushnikbhaduri.jivanos.ui.tasks.QuickCaptureSheet
@@ -51,6 +65,8 @@ import com.oushnikbhaduri.jivanos.ui.tasks.TaskEditorViewModel
 import com.oushnikbhaduri.jivanos.ui.tasks.TasksViewModel
 import com.oushnikbhaduri.jivanos.ui.theme.Ivory
 import com.oushnikbhaduri.jivanos.ui.theme.Maroon
+import java.time.LocalDate
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -62,12 +78,18 @@ private enum class Tab(val route: String, val label: String, val icon: Int) {
     INSIGHTS("insights", "Insights", R.drawable.ic_insights),
 }
 
+/** Asks the app to open what a tapped reminder is about. */
+data class OpenRequest(val owner: ReminderOwner, val ownerId: String)
+
 @Composable
-fun JivanApp(container: AppContainer) {
+fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?>) {
     val navigation = rememberNavController()
     val route = navigation.currentBackStackEntryAsState().value?.destination?.route
     val tasksViewModel = viewModel { TasksViewModel(container.tasks, container.messenger) }
     val tasks by tasksViewModel.state.collectAsStateWithLifecycle()
+    val calendarViewModel = viewModel { CalendarViewModel(container.calendar, container.tasks) }
+    val calendar by calendarViewModel.state.collectAsStateWithLifecycle()
+    var calendarDay by rememberSaveable { mutableStateOf(LocalDate.now()) }
     var capturing by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -86,6 +108,27 @@ fun JivanApp(container: AppContainer) {
 
     val openTask = { id: String -> navigation.navigate("task/$id") { launchSingleTop = true } }
 
+    fun openPlan(kind: String, id: String) = navigation.navigate("plan/$kind/$id") { launchSingleTop = true }
+    val openItem = { item: AgendaItem ->
+        when (item.kind) {
+            AgendaKind.EVENT -> openPlan("event", item.id)
+            AgendaKind.BLOCK -> openPlan("block", item.id)
+            AgendaKind.DEADLINE -> openTask(item.id)
+        }
+    }
+    val askForNotifications = rememberNotificationRequest(container)
+
+    val request by openRequest.collectAsStateWithLifecycle()
+    LaunchedEffect(request) {
+        val target = request ?: return@LaunchedEffect
+        openRequest.value = null
+        when (target.owner) {
+            ReminderOwner.EVENT -> openPlan("event", target.ownerId)
+            ReminderOwner.BLOCK -> openPlan("block", target.ownerId)
+            ReminderOwner.TASK -> openTask(target.ownerId)
+        }
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
@@ -100,15 +143,9 @@ fun JivanApp(container: AppContainer) {
             }
         },
         floatingActionButton = {
-            if (route == Tab.HOME.route || route == Tab.KARYA.route) {
-                ExtendedFloatingActionButton(
-                    onClick = { capturing = true },
-                    // The button hides its text from screen readers, so the icon carries the name.
-                    icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = "New task") },
-                    text = { Text("New task") },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                )
+            when (route) {
+                Tab.HOME.route, Tab.KARYA.route -> AddButton("New task") { capturing = true }
+                Tab.CALENDAR.route -> AddButton("New event") { openPlan("new-event", calendarDay.toString()) }
             }
         },
     ) { padding ->
@@ -120,16 +157,54 @@ fun JivanApp(container: AppContainer) {
             composable(Tab.HOME.route) {
                 HomeScreen(
                     state = tasks,
+                    calendar = calendar,
+                    onOpenItem = openItem,
+                    onDefer = tasksViewModel::defer,
                     onDoneChange = tasksViewModel::setDone,
                     onOpenTask = { openTask(it.id) },
                     onOpenData = { navigation.navigate("backup") { launchSingleTop = true } },
                 )
             }
             composable(Tab.KARYA.route) {
-                KaryaScreen(tasks, tasksViewModel::setDone) { openTask(it.id) }
+                KaryaScreen(tasks, tasksViewModel::setDone, { openTask(it.id) }, tasksViewModel::defer)
             }
             composable(Tab.CALENDAR.route) {
-                PlannedScreen("Calendar", "Events and time blocks", "Arrives in v0.2")
+                CalendarScreen(calendar, calendarDay, { calendarDay = it }, openItem) {
+                    navigation.navigate("reminders") { launchSingleTop = true }
+                }
+            }
+            composable("reminders") {
+                var allowed by remember { mutableStateOf(container.reminders.notificationsAllowed()) }
+                LifecycleResumeEffect(Unit) {
+                    allowed = container.reminders.notificationsAllowed()
+                    onPauseOrDispose {}
+                }
+                ReminderSettingsScreen(
+                    allowed = allowed,
+                    onTest = {
+                        container.scope.launch { container.reminders.testInOneMinute() }
+                        container.messenger.show("Test set. Lock your phone and wait a minute.")
+                    },
+                    onClose = { navigation.popBackStack("reminders", inclusive = true) },
+                )
+            }
+            composable("plan/{kind}/{id}") { entry ->
+                val target = planTarget(entry.arguments?.getString("kind"), entry.arguments?.getString("id").orEmpty())
+                val editor = viewModel {
+                    PlanEditorViewModel(target, container.calendar, container.tasks, container.messenger)
+                }
+                val state by editor.state.collectAsStateWithLifecycle()
+                val close: () -> Unit = { navigation.popBackStack("plan/{kind}/{id}", inclusive = true) }
+                PlanEditorScreen(
+                    state = state,
+                    today = tasks.today,
+                    onEdit = editor::edit,
+                    onReminderAdded = askForNotifications,
+                    onSave = { anyway -> editor.save(anyway, close) },
+                    onDismissConflicts = editor::dismissConflicts,
+                    onDelete = { editor.delete(close) },
+                    onClose = close,
+                )
             }
             composable(Tab.HABITS.route) {
                 PlannedScreen("Habits", "Abhyasa: habits and routines", "Arrives in v0.3")
@@ -139,13 +214,21 @@ fun JivanApp(container: AppContainer) {
             }
             composable("task/{taskId}") { entry ->
                 val taskId = entry.arguments?.getString("taskId").orEmpty()
-                val editor = viewModel { TaskEditorViewModel(taskId, container.tasks, container.messenger) }
+                val editor = viewModel {
+                    TaskEditorViewModel(taskId, container.tasks, container.calendar, container.messenger)
+                }
+                val dateChanges by editor.dateChanges.collectAsStateWithLifecycle()
                 val state by editor.state.collectAsStateWithLifecycle()
                 val close: () -> Unit = { navigation.popBackStack("task/{taskId}", inclusive = true) }
                 TaskEditorScreen(
                     state = state,
                     today = tasks.today,
                     categories = tasks.tasks.mapNotNull { it.category }.distinct().sorted(),
+                    dateChanges = dateChanges,
+                    plannedTime = calendar.items.filter { it.kind == AgendaKind.BLOCK && it.taskId == taskId },
+                    onPlanTime = { openPlan("new-block", taskId) },
+                    onOpenBlock = { openPlan("block", it) },
+                    onReminderAdded = askForNotifications,
                     onEdit = editor::edit,
                     onSave = { editor.save(close) },
                     onArchive = { editor.setArchived(it, close) },
@@ -155,7 +238,7 @@ fun JivanApp(container: AppContainer) {
             }
             composable("backup") {
                 val files = LocalContext.current.applicationContext.contentResolver
-                val backup = viewModel { BackupViewModel(container.tasks, container.messenger, files) }
+                val backup = viewModel { BackupViewModel(container.backups, container.messenger, files) }
                 val state by backup.state.collectAsStateWithLifecycle()
                 BackupScreen(
                     state = state,
@@ -183,6 +266,43 @@ fun JivanApp(container: AppContainer) {
             onDismiss = { capturing = false },
         )
     }
+}
+
+private fun planTarget(kind: String?, id: String): PlanTarget = when (kind) {
+    "new-event" -> PlanTarget.NewEvent(LocalDate.parse(id))
+    "new-block" -> PlanTarget.NewBlock(id)
+    "block" -> PlanTarget.Block(id)
+    else -> PlanTarget.Event(id)
+}
+
+/** Asks for permission only when the first reminder is added, and explains why if it is refused. */
+@Composable
+private fun rememberNotificationRequest(container: AppContainer): () -> Unit {
+    fun explain() = container.messenger.show("The reminder is saved, but notifications are off. See Calendar, then the bell.")
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted) explain()
+    }
+    return {
+        if (!container.reminders.notificationsAllowed()) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                explain()
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddButton(text: String, onClick: () -> Unit) {
+    ExtendedFloatingActionButton(
+        onClick = onClick,
+        // The button hides its text from screen readers, so the icon carries the name.
+        icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = text) },
+        text = { Text(text) },
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+    )
 }
 
 @Composable

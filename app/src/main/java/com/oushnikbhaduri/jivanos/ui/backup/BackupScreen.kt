@@ -57,10 +57,10 @@ fun BackupScreen(
         val date = Instant.ofEpochMilli(backup.exportedAt).atZone(ZoneId.systemDefault()).format(savedAt)
         AlertDialog(
             onDismissRequest = onCancel,
-            title = { Text("Replace all tasks?") },
+            title = { Text("Replace all data?") },
             text = {
                 Text(
-                    "This backup has ${backup.visibleTaskCount} tasks, saved on $date. " +
+                    "This backup has ${backup.contents}, saved on $date. " +
                         "It replaces everything now in JivanOS.",
                 )
             },
@@ -89,8 +89,8 @@ fun BackupScreen(
                 Text("Save a backup", style = MaterialTheme.typography.titleMedium)
                 Text("Your data lives only on this phone. Keep a copy somewhere else too.")
                 Text(
-                    "The file is not encrypted. Anyone who has it can read your tasks, " +
-                        "including ones you deleted.",
+                    "The file is not encrypted. Anyone who has it can read your data, " +
+                        "including items you deleted.",
                 )
                 Button(
                     onClick = { exporter.launch("jivanos-backup-$today.json") },
@@ -101,7 +101,7 @@ fun BackupScreen(
         PaperCard(card) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Restore a backup", style = MaterialTheme.typography.titleMedium)
-                Text("Restoring replaces all current tasks. The file is checked first, and you confirm.")
+                Text("Restoring replaces all current data. The file is checked first, and you confirm.")
                 OutlinedButton(
                     onClick = { opener.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
                     enabled = !state.busy,
