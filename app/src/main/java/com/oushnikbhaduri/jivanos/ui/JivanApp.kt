@@ -4,8 +4,6 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -36,7 +34,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -51,6 +48,7 @@ import com.oushnikbhaduri.jivanos.domain.AgendaItem
 import com.oushnikbhaduri.jivanos.domain.AgendaKind
 import com.oushnikbhaduri.jivanos.domain.LinkType
 import com.oushnikbhaduri.jivanos.domain.ReminderOwner
+import com.oushnikbhaduri.jivanos.domain.SummarySource
 import com.oushnikbhaduri.jivanos.domain.focusedOnTask
 import com.oushnikbhaduri.jivanos.domain.linkedTo
 import com.oushnikbhaduri.jivanos.reminders.FocusAlarms
@@ -79,6 +77,13 @@ import com.oushnikbhaduri.jivanos.ui.projects.ProjectEditorScreen
 import com.oushnikbhaduri.jivanos.ui.projects.ProjectScreen
 import com.oushnikbhaduri.jivanos.ui.projects.ProjectsScreen
 import com.oushnikbhaduri.jivanos.ui.projects.ProjectsViewModel
+import com.oushnikbhaduri.jivanos.ui.reflection.DayScreen
+import com.oushnikbhaduri.jivanos.ui.reflection.DayViewModel
+import com.oushnikbhaduri.jivanos.ui.reflection.EntryScreen
+import com.oushnikbhaduri.jivanos.ui.reflection.EntryViewModel
+import com.oushnikbhaduri.jivanos.ui.reflection.InsightsScreen
+import com.oushnikbhaduri.jivanos.ui.reflection.JournalScreen
+import com.oushnikbhaduri.jivanos.ui.reflection.ReflectionViewModel
 import com.oushnikbhaduri.jivanos.ui.tasks.HomeScreen
 import com.oushnikbhaduri.jivanos.ui.tasks.KaryaScreen
 import com.oushnikbhaduri.jivanos.ui.tasks.QuickCaptureSheet
@@ -91,6 +96,7 @@ import com.oushnikbhaduri.jivanos.ui.usage.UsageScreen
 import com.oushnikbhaduri.jivanos.ui.usage.UsageViewModel
 import com.oushnikbhaduri.jivanos.usage.UsageAlarms
 import java.time.LocalDate
+import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -118,6 +124,10 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
     val habits by habitsViewModel.state.collectAsStateWithLifecycle()
     val focusViewModel = viewModel { FocusViewModel(container.focus, container.messenger) }
     val focus by focusViewModel.state.collectAsStateWithLifecycle()
+    val reflectionViewModel = viewModel {
+        ReflectionViewModel(container.reflections, container.calendar, container.messenger)
+    }
+    val reflection by reflectionViewModel.state.collectAsStateWithLifecycle()
     val goalsViewModel = viewModel { GoalsViewModel(container.goals, container.messenger) }
     val goals by goalsViewModel.goals.collectAsStateWithLifecycle()
     val projectsViewModel = viewModel { ProjectsViewModel(container.projects, container.messenger) }
@@ -165,6 +175,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
             ReminderOwner.BLOCK.name -> openPlan("block", target.id)
             ReminderOwner.TASK.name -> openTask(target.id)
             ReminderOwner.HABIT.name -> openHabit(target.id)
+            ReminderOwner.REFLECTION.name -> open("day/${LocalDate.now()}")
             FocusAlarms.TARGET -> openFocus()
             UsageAlarms.TARGET -> open("usage")
         }
@@ -202,6 +213,8 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                 HomeScreen(
                     state = tasks,
                     calendar = calendar,
+                    intention = reflection.reflections.find { it.day == tasks.today }?.intention,
+                    onOpenReflection = { open("day/${tasks.today}") },
                     focus = focus,
                     onOpenFocus = { openFocus() },
                     habits = habits.habits,
@@ -383,7 +396,63 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                 )
             }
             composable(Tab.INSIGHTS.route) {
-                InsightsScreen { open("usage") }
+                val blocks by remember { container.calendar.observeBlocks() }.collectAsStateWithLifecycle(emptyList())
+                val used by remember { container.usage.observeUsage() }.collectAsStateWithLifecycle(emptyList())
+                InsightsScreen(
+                    today = tasks.today,
+                    now = focus.now,
+                    source = remember(tasks, habits, focus.sessions, blocks, used, reflection) {
+                        SummarySource(
+                            tasks.tasks, tasks.occurrences, habits.habits, focus.sessions, blocks, used,
+                            reflection.reflections,
+                        )
+                    },
+                    onOpenDay = { open("day/${tasks.today}") },
+                    onOpenJournal = { open("journal") },
+                    onOpenUsage = { open("usage") },
+                    onOpenLine = { if (it.type == LinkType.HABIT) openHabit(it.itemId) else openTask(it.itemId) },
+                )
+            }
+            composable("day/{day}") { entry ->
+                val day = LocalDate.parse(entry.arguments?.getString("day") ?: tasks.today.toString())
+                val editor = viewModel { DayViewModel(day, container.reflections, container.scope) }
+                val draft by editor.draft.collectAsStateWithLifecycle()
+                val reminders by reflectionViewModel.reminders.collectAsStateWithLifecycle()
+                val close: () -> Unit = { navigation.popBackStack("day/{day}", inclusive = true) }
+                DayScreen(
+                    draft, tasks.today, reminders, editor::edit,
+                    onOpenDay = {
+                        close()
+                        open("day/$it")
+                    },
+                    onSetReminder = { which, time ->
+                        reflectionViewModel.setReminder(which, time)
+                        if (time != null) askForNotifications()
+                    },
+                    onClose = close,
+                )
+            }
+            composable("journal") {
+                JournalScreen(
+                    reflection.entries, tasks.today,
+                    onOpen = { open("entry/${it.id}") },
+                    onNew = { open("entry/${UUID.randomUUID()}") },
+                    onClose = { navigation.popBackStack("journal", inclusive = true) },
+                )
+            }
+            composable("entry/{entryId}") { entry ->
+                val entryId = entry.arguments?.getString("entryId").orEmpty()
+                val editor = viewModel { EntryViewModel(entryId, tasks.today, container.reflections, container.scope) }
+                val draft by editor.draft.collectAsStateWithLifecycle()
+                val close: () -> Unit = { navigation.popBackStack("entry/{entryId}", inclusive = true) }
+                EntryScreen(
+                    draft, tasks.today, editor::edit,
+                    onDelete = {
+                        reflectionViewModel.deleteEntry(entryId)
+                        close()
+                    },
+                    onClose = close,
+                )
             }
             composable("usage") {
                 val usageViewModel = viewModel { UsageViewModel(container.usage, container.messenger) }
@@ -526,13 +595,4 @@ private fun TabLabel(text: String) {
     CompositionLocalProvider(
         LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1f)),
     ) { Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-}
-
-@Composable
-private fun InsightsScreen(onOpenUsage: () -> Unit) {
-    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        ScreenHeader("Insights", "Atmachintan: look back calmly")
-        LinkCard("Screen time", "Sanyam: time in each app, and gentle limits", onOpenUsage)
-        EmptyNote("Reflection arrives in v0.7", "Morning intention, journal and weekly summaries.")
-    }
 }

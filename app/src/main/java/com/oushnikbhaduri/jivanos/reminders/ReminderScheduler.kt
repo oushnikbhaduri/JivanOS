@@ -3,6 +3,7 @@ package com.oushnikbhaduri.jivanos.reminders
 import android.content.Context
 import com.oushnikbhaduri.jivanos.data.CalendarRepository
 import com.oushnikbhaduri.jivanos.data.HabitRepository
+import com.oushnikbhaduri.jivanos.data.ReflectionRepository
 import com.oushnikbhaduri.jivanos.data.TaskRepository
 import com.oushnikbhaduri.jivanos.domain.ReminderAlert
 import com.oushnikbhaduri.jivanos.domain.ReminderSource
@@ -26,6 +27,7 @@ class ReminderScheduler(
     private val calendar: CalendarRepository,
     private val tasks: TaskRepository,
     private val habits: HabitRepository,
+    private val reflections: ReflectionRepository,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val state = context.getSharedPreferences("reminders", Context.MODE_PRIVATE)
@@ -62,6 +64,7 @@ class ReminderScheduler(
             blocks = calendar.observeBlocks().first(),
             tasks = tasks.observeTasks().first(),
             habits = habits.observeHabits().first(),
+            reflections = reflections.observeReflections().first(),
         ),
         day,
         zone,

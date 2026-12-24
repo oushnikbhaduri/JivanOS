@@ -42,6 +42,7 @@ import com.oushnikbhaduri.jivanos.ui.calendar.CalendarState
 import com.oushnikbhaduri.jivanos.ui.focus.FocusCard
 import com.oushnikbhaduri.jivanos.ui.focus.FocusScreenState
 import com.oushnikbhaduri.jivanos.ui.habits.HabitCard
+import com.oushnikbhaduri.jivanos.ui.reflection.IntentionCard
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -52,6 +53,8 @@ private val fullDate = DateTimeFormatter.ofPattern("EEEE, d MMMM")
 fun HomeScreen(
     state: TasksState,
     calendar: CalendarState,
+    intention: String?,
+    onOpenReflection: () -> Unit,
     focus: FocusScreenState,
     onOpenFocus: () -> Unit,
     habits: List<Habit>,
@@ -81,13 +84,7 @@ fun HomeScreen(
                 }
             }
         }
-        item {
-            Text(
-                text = "Make today intentional.",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
+        item { IntentionCard(intention, onOpenReflection) }
         item {
             Row(
                 modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),

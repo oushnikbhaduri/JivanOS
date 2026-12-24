@@ -444,6 +444,43 @@ class JivanAppTest {
     }
 
     @Test
+    fun `an intention saves itself and shows on Home`() {
+        waitForText("Tap to write")
+        compose.onNodeWithText("Make today intentional.").performClick()
+        waitForText("Saved as you write")
+        compose.onNodeWithText("My intention for the day").performTextInput("Listen more")
+        waitFor { runBlocking { container.backups.createBackup() }.reflections.any { it.intention == "Listen more" } }
+        screenshot("22-reflection")
+        compose.onNodeWithContentDescription("Back").performClick()
+        waitForText("Today's intention")
+        compose.onNodeWithText("Listen more").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the last words of an entry are saved when it closes`() {
+        compose.onNodeWithText("Insights").performClick()
+        compose.onNodeWithText("Journal").performClick()
+        waitForText("No entries yet")
+        compose.onNodeWithContentDescription("New entry").performClick()
+        waitForText("Write here")
+        compose.onNodeWithText("Write here").performTextInput("A quiet evening")
+        compose.onNodeWithContentDescription("Back").performClick()
+        waitForText("A quiet evening")
+        assertEquals(1, runBlocking { container.backups.createBackup() }.journalEntries.size)
+    }
+
+    @Test
+    fun `a summary opens its records`() {
+        addSampleTasks()
+        addSampleHabits()
+        compose.onNodeWithText("Insights").performClick()
+        waitForText("Tasks finished")
+        screenshot("23-insights")
+        compose.onAllNodes(hasText("Show records"))[0].performScrollTo().performClick()
+        waitForText("Water the plants")
+    }
+
+    @Test
     fun `screens for review`() {
         addSampleTasks()
         waitForText("Finish statistics problem set")

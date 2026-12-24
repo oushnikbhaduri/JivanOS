@@ -4,7 +4,11 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
-enum class ReminderOwner { EVENT, BLOCK, TASK, HABIT }
+enum class ReminderOwner { EVENT, BLOCK, TASK, HABIT, REFLECTION }
+
+/** Owner IDs for the two gentle reflection reminders. */
+const val MORNING = "morning"
+const val EVENING = "evening"
 
 /** Everything that can have a reminder. */
 data class ReminderSource(
@@ -13,6 +17,7 @@ data class ReminderSource(
     val blocks: List<TimeBlock> = emptyList(),
     val tasks: List<Task> = emptyList(),
     val habits: List<Habit> = emptyList(),
+    val reflections: List<Reflection> = emptyList(),
 )
 
 /** Exactly one is set: minutes before a timed start, or a time on the first or due day. */
@@ -82,6 +87,11 @@ fun buildAlerts(
                     .filter { habit.isDueOn(it) && !habit.isDoneOn(it) && habit.resultOn(it) != HabitResult.SKIPPED }
                     .map { alert(habit.name, null, it, 0) }
             }
+            // Silent once written. The text itself is never shown in a notification.
+            ReminderOwner.REFLECTION -> (0L..LOOK_AHEAD_DAYS).map(day::plusDays).filter { date ->
+                val written = source.reflections.find { it.day == date }
+                if (reminder.ownerId == MORNING) written?.intention.isNullOrBlank() else written?.hasEvening != true
+            }.map { alert(if (reminder.ownerId == MORNING) "Set an intention for today" else "Look back on your day", null, it, 0) }
         }.orEmpty().filterNotNull()
     }
 }

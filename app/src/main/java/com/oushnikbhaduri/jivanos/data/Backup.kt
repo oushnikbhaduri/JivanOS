@@ -38,6 +38,9 @@ data class Backup(
     val goals: List<GoalEntity> = emptyList(),
     val milestones: List<MilestoneEntity> = emptyList(),
     val goalLinks: List<GoalLinkEntity> = emptyList(),
+    // Added in version 7.
+    val reflections: List<ReflectionEntity> = emptyList(),
+    val journalEntries: List<JournalEntryEntity> = emptyList(),
 ) {
     val visibleTaskCount: Int get() = tasks.count { it.deletedAt == null }
     val visibleEventCount: Int get() = events.count { it.deletedAt == null }
@@ -51,7 +54,7 @@ data class Backup(
 
     companion object {
         const val FORMAT = "jivanos-backup"
-        const val VERSION = 6
+        const val VERSION = 7
     }
 }
 
@@ -89,7 +92,8 @@ object BackupCodec {
             backup.hasValidHabits(taskIds) &&
             backup.hasValidFocus() &&
             backup.hasValidUsage() &&
-            backup.hasValidGoals()
+            backup.hasValidGoals() &&
+            backup.hasValidReflections()
         if (!consistent) throw BackupException("This backup is damaged, so nothing was changed.")
         return backup
     }
@@ -114,6 +118,13 @@ object BackupCodec {
             timeBlocks.all { it.taskId in taskIds && it.endAt > it.startAt && it.zone.isZone() } &&
             reminders.all { it.isValid() }
     }
+
+    private fun Backup.hasValidReflections(): Boolean =
+        reflections.map { it.id }.toSet().size == reflections.size &&
+            reflections.map { it.day }.toSet().size == reflections.size &&
+            reflections.all { it.day.isDateOrNull() } &&
+            journalEntries.map { it.id }.toSet().size == journalEntries.size &&
+            journalEntries.all { it.day.isDateOrNull() }
 
     private fun Backup.hasValidGoals(): Boolean {
         val goalIds = goals.map { it.id }.toSet()
