@@ -2,10 +2,10 @@
 
 > **Document Focus:** Behaviour of Atmachintan  
 > **Authority:** [`sad.md`](../../../sad.md) Section 4  
-> **Current Version:** `v1.0.0`  
+> **Current Version:** `v1.0.1`  
 > **Last Updated:** `2026-12-24`  
 > **Associated CR:** [`CR-2026-0009`](../../changes/CR-2026-0009-v0.7-atmachintan.md)  
-> **Status:** `Proposed`  
+> **Status:** `Active`  
 
 Atmachintan gives space to reflect and shows honest summaries.
 
@@ -33,3 +33,4 @@ AI-written insights and mood scoring.
 | Version | Date | Author / Agent | Associated CR | Summary of Changes |
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0009 | Initial proposal. |
+| `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0009 | Marked active after authorization and implementation. |

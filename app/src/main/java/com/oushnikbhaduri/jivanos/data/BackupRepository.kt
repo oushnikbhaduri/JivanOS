@@ -68,6 +68,12 @@ interface BackupDao {
     @Query("SELECT * FROM goal_links ORDER BY createdAt, id")
     suspend fun goalLinks(): List<GoalLinkEntity>
 
+    @Query("SELECT * FROM daily_reflections ORDER BY createdAt, id")
+    suspend fun reflections(): List<ReflectionEntity>
+
+    @Query("SELECT * FROM journal_entries ORDER BY createdAt, id")
+    suspend fun journal(): List<JournalEntryEntity>
+
     @Upsert suspend fun putTasks(rows: List<TaskEntity>)
     @Upsert suspend fun putSubtasks(rows: List<SubtaskEntity>)
     @Upsert suspend fun putDateChanges(rows: List<TaskDateChangeEntity>)
@@ -107,6 +113,11 @@ interface BackupDao {
     @Query("DELETE FROM goals") suspend fun clearGoals()
     @Query("DELETE FROM milestones") suspend fun clearMilestones()
     @Query("DELETE FROM goal_links") suspend fun clearGoalLinks()
+    @Upsert suspend fun putReflections(rows: List<ReflectionEntity>)
+    @Upsert suspend fun putJournal(rows: List<JournalEntryEntity>)
+
+    @Query("DELETE FROM daily_reflections") suspend fun clearReflections()
+    @Query("DELETE FROM journal_entries") suspend fun clearJournal()
     @Query("DELETE FROM tasks") suspend fun clearTasks()
     @Query("DELETE FROM task_date_changes") suspend fun clearDateChanges()
     @Query("DELETE FROM events") suspend fun clearEvents()
@@ -136,6 +147,8 @@ interface BackupDao {
         goals = goals(),
         milestones = milestones(),
         goalLinks = goalLinks(),
+        reflections = reflections(),
+        journalEntries = journal(),
     )
 
     /** Runs in one transaction: if any row fails, the existing data stays as it was. */
@@ -160,7 +173,11 @@ interface BackupDao {
         clearGoals()
         clearMilestones()
         clearGoalLinks()
+        clearReflections()
+        clearJournal()
         putTasks(backup.tasks)
+        putReflections(backup.reflections)
+        putJournal(backup.journalEntries)
         putGoals(backup.goals)
         putMilestones(backup.milestones)
         putGoalLinks(backup.goalLinks)

@@ -2,9 +2,9 @@
 
 > **Document Focus:** Building, testing and installing JivanOS  
 > **Authority:** [`sad.md`](../../sad.md) Section 7  
-> **Current Version:** `v1.6.0`  
+> **Current Version:** `v1.7.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0008`](../changes/CR-2026-0008-v0.6-sankalpa.md)  
+> **Associated CR:** [`CR-2026-0009`](../changes/CR-2026-0009-v0.7-atmachintan.md)  
 > **Status:** `Active`  
 
 ## 1. Build on a computer
@@ -70,6 +70,11 @@ The trial app installs beside the real app and keeps separate data. Each trial b
 - [ ] Make one real goal with two milestones and link a project to it
 - [ ] Delete the goal, check that the project is unchanged, then undo
 
+### Added in v0.7
+
+- [ ] Write an intention, close the app at once and open it again
+- [ ] Compare one weekly summary with your own count
+
 ## 4. Release signing
 
 The release workflow needs four GitHub secrets: `JIVANOS_KEYSTORE_BASE64`, `JIVANOS_KEYSTORE_PASSWORD`, `JIVANOS_KEY_ALIAS` and `JIVANOS_KEY_PASSWORD`. The owner creates the key and keeps a separate copy. Without the same key, a new version cannot install over the old one.
@@ -100,3 +105,4 @@ gh secret set JIVANOS_KEY_ALIAS --repo oushnikbhaduri/JivanOS --body jivanos
 | `v1.4.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0006 | Added the phone test for v0.4. |
 | `v1.5.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0007 | Added the phone test for v0.5. |
 | `v1.6.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0008 | Added the phone test for v0.6. |
+| `v1.7.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0009 | Added the phone test for v0.7. |

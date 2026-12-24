@@ -10,6 +10,7 @@ import com.oushnikbhaduri.jivanos.data.GoalRepository
 import com.oushnikbhaduri.jivanos.data.HabitRepository
 import com.oushnikbhaduri.jivanos.data.JivanDatabase
 import com.oushnikbhaduri.jivanos.data.ProjectRepository
+import com.oushnikbhaduri.jivanos.data.ReflectionRepository
 import com.oushnikbhaduri.jivanos.data.TaskRepository
 import com.oushnikbhaduri.jivanos.data.UsageRepository
 import com.oushnikbhaduri.jivanos.reminders.FocusAlarms
@@ -50,11 +51,12 @@ class AppContainer(context: Context) {
     val habits = HabitRepository(database.habitDao())
     val projects = ProjectRepository(database.projectDao())
     val goals = GoalRepository(database.goalDao())
+    val reflections = ReflectionRepository(database.reflectionDao())
     val focus = FocusRepository(database.focusDao())
     val notifier = Notifier(context)
     val usage = UsageRepository(database.usageDao(), AndroidUsageSource(context))
     val usageAlarms = UsageAlarms(context, notifier, usage)
-    val reminders = ReminderScheduler(context, notifier, calendar, tasks, habits)
+    val reminders = ReminderScheduler(context, notifier, calendar, tasks, habits, reflections)
     val focusAlarms = FocusAlarms(context, notifier, focus)
     val messenger = Messenger()
 
@@ -68,6 +70,7 @@ class AppContainer(context: Context) {
             calendar.observeBlocks(),
             calendar.observeReminders(),
             habits.observeHabits(),
+            reflections.observeReflections(),
         )
             .debounce(300)
             .onEach { reminders.check() }

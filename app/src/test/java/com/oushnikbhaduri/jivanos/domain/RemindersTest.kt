@@ -89,4 +89,14 @@ class RemindersTest {
         assertEquals(listOf(0L, 1L, 2L), daysOf(at(ReminderOwner.TASK, "t", 540)))
         assertEquals(listOf(1L, 2L, 3L), daysOf(at(ReminderOwner.HABIT, "h", 540)))
     }
+
+    @Test
+    fun `reflection reminders are silent once written and never show the text`() {
+        val written = Reflection(day, intention = "Be patient with Ma")
+        val reminders = listOf(at(ReminderOwner.REFLECTION, MORNING, 420), at(ReminderOwner.REFLECTION, EVENING, 1260))
+        val alerts = buildAlerts(reminders, ReminderSource(reflections = listOf(written)), day, zone)
+        val today = alerts.filter { it.triggerAt.toLocal(zone).toLocalDate() == day }
+        assertEquals(listOf("Look back on your day"), today.map { it.title })
+        assertEquals(true, alerts.none { "patient" in it.title })
+    }
 }

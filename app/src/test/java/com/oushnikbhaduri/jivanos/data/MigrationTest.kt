@@ -86,6 +86,16 @@ class MigrationTest {
     }
 
     @Test
+    fun `goals from version 6 survive the upgrade`() = runBlocking {
+        createOldDatabase(6, "six.db") {
+            it.execSQL("INSERT INTO goals VALUES ('g', 'Pass', '', 'SHORT', NULL, 'ACTIVE', 1, 2, NULL)")
+        }
+        val database = Room.databaseBuilder(context, JivanDatabase::class.java, "six.db").build()
+        assertEquals("Pass", BackupRepository(database.backupDao()).createBackup().goals.single().title)
+        database.close()
+    }
+
+    @Test
     fun `tasks from version 1 survive the upgrade`() = runBlocking {
         createOldDatabase(1, "old.db") {
             it.execSQL(

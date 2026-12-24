@@ -4,15 +4,15 @@ An offline-first Android app for everyday life: tasks, time, habits, focus, scre
 
 I'm building it for my own daily use. The code is public so that others can see how it is made.
 
-> **Status:** v0.1 to v0.6 are built and being tested. None has been released yet.
+> **Status:** v0.1 to v0.7 are built and being tested. None has been released yet.
 
 | Home | Karya | Task |
 |---|---|---|
 | ![Home screen with today's tasks](docs/screenshots/home.png) | ![Karya task lists](docs/screenshots/karya.png) | ![Task editor](docs/screenshots/task.png) |
 
-| Calendar | Habits |
-|---|---|
-| ![Calendar agenda](docs/screenshots/calendar.png) | ![Habits by routine](docs/screenshots/habits.png) |
+| Calendar | Habits | Insights |
+|---|---|---|
+| ![Calendar agenda](docs/screenshots/calendar.png) | ![Habits by routine](docs/screenshots/habits.png) | ![Weekly summary](docs/screenshots/insights.png) |
 
 *Pictures come from automated tests and show invented tasks.*
 
