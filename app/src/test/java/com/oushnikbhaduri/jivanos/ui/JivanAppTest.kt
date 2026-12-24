@@ -19,12 +19,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.oushnikbhaduri.jivanos.JivanApplication
 import com.oushnikbhaduri.jivanos.MainActivity
 import com.oushnikbhaduri.jivanos.data.BackupCodec
+import com.oushnikbhaduri.jivanos.domain.CalendarEvent
 import com.oushnikbhaduri.jivanos.domain.Priority
 import com.oushnikbhaduri.jivanos.domain.Subtask
 import com.oushnikbhaduri.jivanos.domain.Task
+import com.oushnikbhaduri.jivanos.domain.TimeBlock
+import com.oushnikbhaduri.jivanos.domain.toMillis
 import com.oushnikbhaduri.jivanos.ui.backup.BackupViewModel
 import java.io.File
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -97,7 +101,7 @@ class JivanAppTest {
         compose.onNodeWithText("No date").assertIsDisplayed()
         compose.onNodeWithText("Add details").performClick()
         waitForText("Estimate in minutes")
-        assertEquals("Call home", runBlocking { container.tasks.createBackup() }.tasks.single().title)
+        assertEquals("Call home", runBlocking { container.backups.createBackup() }.tasks.single().title)
         compose.onNodeWithContentDescription("Back").performClick()
 
         compose.onNodeWithText("Karya").performClick()
@@ -107,7 +111,7 @@ class JivanAppTest {
         waitForText("Inbox is clear")
         compose.onNodeWithText("Undo").performClick()
         waitForText("Call home")
-        assertNull(runBlocking { container.tasks.createBackup() }.tasks.single().completedAt)
+        assertNull(runBlocking { container.backups.createBackup() }.tasks.single().completedAt)
     }
 
     @Test
@@ -158,16 +162,16 @@ class JivanAppTest {
     fun `a backup file is saved, checked and restored`() {
         runBlocking { container.tasks.capture("Precious", today) }
         val files = compose.activity.contentResolver
-        val viewModel = BackupViewModel(container.tasks, container.messenger, files)
+        val viewModel = BackupViewModel(container.backups, container.messenger, files)
         val file = File(compose.activity.cacheDir, "backup.json").apply { writeText("old text ".repeat(1_000)) }
         val uri = Uri.fromFile(file)
 
         compose.runOnUiThread { viewModel.export(uri) }
         waitFor { viewModel.state.value.message != null }
-        assertEquals("Backup saved and checked: 1 tasks.", viewModel.state.value.message)
+        assertEquals("Backup saved and checked: 1 task and 0 events.", viewModel.state.value.message)
         assertEquals("Precious", BackupCodec.decode(file.readText()).tasks.single().title)
 
-        runBlocking { container.tasks.createBackup().tasks.forEach { container.tasks.setDeleted(it.id, true) } }
+        runBlocking { container.backups.createBackup().tasks.forEach { container.tasks.setDeleted(it.id, true) } }
         compose.runOnUiThread { viewModel.open(uri) }
         waitFor { viewModel.state.value.pending != null }
         compose.runOnUiThread { viewModel.confirmRestore() }
@@ -177,7 +181,7 @@ class JivanAppTest {
         file.writeText("not a backup")
         compose.runOnUiThread { viewModel.open(uri) }
         waitFor { viewModel.state.value.message?.contains("not a readable") == true }
-        assertNotNull(runBlocking { container.tasks.createBackup() }.tasks.single { it.title == "Precious" })
+        assertNotNull(runBlocking { container.backups.createBackup() }.tasks.single { it.title == "Precious" })
     }
 
     @Test
@@ -186,7 +190,96 @@ class JivanAppTest {
         assertEquals(PackageManager.PERMISSION_DENIED, context.checkSelfPermission(Manifest.permission.INTERNET))
         val requested = context.packageManager
             .getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
-        assertTrue(requested.toList().toString(), requested.none { it.startsWith("android.permission.") })
+        val expected = listOf("POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "USE_EXACT_ALARM", "SCHEDULE_EXACT_ALARM")
+        val android = requested.filter { it.startsWith("android.permission.") }.map { it.substringAfterLast('.') }
+        assertTrue(android.toString(), expected.containsAll(android))
+    }
+
+    private fun addSampleEvents() = runBlocking {
+        val zone = ZoneId.systemDefault()
+        fun at(hour: Int, minute: Int = 0) = today.atTime(hour, minute).toMillis(zone)
+        fun event(title: String, from: Long, to: Long) =
+            CalendarEvent(title, title, false, startAt = from, endAt = to, zone = zone.id, category = "College")
+        container.calendar.saveEvent(event("Mathematics class", at(9), at(10)), emptySet())
+        container.calendar.saveEvent(event("Statistics lab", at(11), at(13)), emptySet())
+        container.calendar.saveEvent(event("Library visit", at(23), at(23, 59)), emptySet())
+        val festival = CalendarEvent("f", "Winter festival", true, today, today.plusDays(1), zone = zone.id)
+        container.calendar.saveEvent(festival, emptySet())
+        val task = "Finish statistics problem set"
+        container.calendar.saveBlock(TimeBlock("b", task, at(12), at(13), zone.id), emptySet())
+    }
+
+    @Test
+    fun `an overlapping event is saved only after a warning`() {
+        val zone = ZoneId.systemDefault()
+        val day = today.plusDays(1)
+        val busy = CalendarEvent(
+            "busy", "Mathematics class", false,
+            startAt = day.atTime(9, 30).toMillis(zone), endAt = day.atTime(10, 30).toMillis(zone), zone = zone.id,
+        )
+        runBlocking { container.calendar.saveEvent(busy, emptySet()) }
+        compose.onNodeWithText("Calendar").performClick()
+        waitForText("Mathematics class")
+        compose.onNodeWithContentDescription("Next day").performClick()
+        compose.onNodeWithContentDescription("New event").performClick()
+        waitForText("Give the event a title.")
+        compose.onNodeWithText("Title").performTextInput("Study group")
+        compose.onNodeWithText("Save").performClick()
+        waitForText("This time is already used")
+        assertEquals(1, runBlocking { container.backups.createBackup() }.events.size)
+        compose.onNodeWithText("Save anyway").performClick()
+        waitFor { runBlocking { container.backups.createBackup() }.events.size == 2 }
+        waitForText("Study group")
+    }
+
+    @Test
+    fun `a task can be moved to tomorrow and back`() {
+        val task = runBlocking { container.tasks.capture("Essay", today) }
+        waitForText("Essay")
+        compose.onNodeWithContentDescription("Move Essay to another day").performClick()
+        compose.onNodeWithText("Tomorrow").performClick()
+        waitForText("Moved to tomorrow")
+        assertEquals(today.plusDays(1), runBlocking { container.tasks.find(task.id)!!.dueDate })
+        compose.onNodeWithText("Undo").performClick()
+        waitForText("Essay")
+        assertEquals(today, runBlocking { container.tasks.find(task.id)!!.dueDate })
+    }
+
+    @Test
+    fun `time can be planned from a task`() {
+        runBlocking { container.tasks.capture("Essay", today) }
+        waitForText("Essay")
+        compose.onNodeWithText("Essay").performClick()
+        waitForText("Estimate in minutes")
+        compose.onNodeWithText("Plan time").performScrollTo().performClick()
+        waitForText("The deadline stays the same")
+        compose.onNodeWithText("Save").performClick()
+        waitFor { runBlocking { container.backups.createBackup() }.timeBlocks.size == 1 }
+        waitForText("Estimate in minutes")
+        val task = runBlocking { container.backups.createBackup() }.tasks.single()
+        assertEquals(today.toString(), task.dueDate)
+    }
+
+    @Test
+    fun `calendar screens for review`() {
+        addSampleTasks()
+        addSampleEvents()
+        waitForText("Winter festival")
+        screenshot("6-home-agenda")
+        compose.onNodeWithText("Calendar").performClick()
+        waitForText("Mathematics class")
+        screenshot("7-agenda")
+        compose.onNodeWithText("Day").performClick()
+        screenshot("8-day")
+        compose.onNodeWithText("Month").performClick()
+        screenshot("9-month")
+        compose.onNodeWithContentDescription("New event").performClick()
+        waitForText("Reminders")
+        screenshot("10-event")
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithContentDescription("Reminder settings").performClick()
+        waitForText("Test on this phone")
+        screenshot("11-reminders")
     }
 
     @Test

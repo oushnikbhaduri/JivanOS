@@ -18,6 +18,15 @@ data class Subtask(
     val isDone: Boolean = false,
 )
 
+/** One change to a task's dates, kept so a moved deadline is never hidden. */
+data class TaskDateChange(
+    val changedAt: Long,
+    val oldStart: LocalDate?,
+    val oldDue: LocalDate?,
+    val newStart: LocalDate?,
+    val newDue: LocalDate?,
+)
+
 /** Times ending in `At` are UTC milliseconds. Dates are calendar days with no time zone. */
 data class Task(
     val id: String,
@@ -33,6 +42,7 @@ data class Task(
     val completedAt: Long? = null,
     val archivedAt: Long? = null,
     val createdAt: Long = 0,
+    val updatedAt: Long = 0,
 ) {
     val isDone: Boolean get() = completedAt != null
 }

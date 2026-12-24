@@ -1,0 +1,302 @@
+package com.oushnikbhaduri.jivanos.ui.calendar
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.oushnikbhaduri.jivanos.R
+import com.oushnikbhaduri.jivanos.domain.AgendaItem
+import com.oushnikbhaduri.jivanos.domain.AgendaKind
+import com.oushnikbhaduri.jivanos.domain.formatDay
+import com.oushnikbhaduri.jivanos.domain.formatTime
+import com.oushnikbhaduri.jivanos.domain.inLanes
+import com.oushnikbhaduri.jivanos.domain.on
+import com.oushnikbhaduri.jivanos.domain.timeText
+import com.oushnikbhaduri.jivanos.ui.ActionIcon
+import com.oushnikbhaduri.jivanos.ui.AgendaCard
+import com.oushnikbhaduri.jivanos.ui.ChoiceChip
+import com.oushnikbhaduri.jivanos.ui.EmptyNote
+import com.oushnikbhaduri.jivanos.ui.ScreenHeader
+import com.oushnikbhaduri.jivanos.ui.SectionLabel
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+
+private enum class CalendarMode(val label: String) { AGENDA("Agenda"), DAY("Day"), MONTH("Month") }
+
+private val monthName = DateTimeFormatter.ofPattern("MMMM yyyy")
+private val longDay = DateTimeFormatter.ofPattern("EEEE, d MMMM")
+private val HourHeight = 64.dp
+private const val AGENDA_DAYS = 30
+
+@Composable
+fun CalendarScreen(
+    state: CalendarState,
+    day: LocalDate,
+    onDayChange: (LocalDate) -> Unit,
+    onOpenItem: (AgendaItem) -> Unit,
+    onOpenReminders: () -> Unit,
+) {
+    var mode by rememberSaveable { mutableStateOf(CalendarMode.AGENDA) }
+    val today = state.now.toLocalDate()
+    fun move(steps: Long) = onDayChange(
+        if (mode == CalendarMode.MONTH) day.plusMonths(steps) else day.plusDays(steps),
+    )
+
+    Column(Modifier.padding(horizontal = 20.dp)) {
+        ScreenHeader("Calendar", "Events and planned time") {
+            ActionIcon(R.drawable.ic_bell, "Reminder settings", onOpenReminders)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CalendarMode.entries.forEach { ChoiceChip(it.label, it == mode) { mode = it } }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val unit = if (mode == CalendarMode.MONTH) "month" else "day"
+            ActionIcon(R.drawable.ic_previous, "Previous $unit") { move(-1) }
+            Text(
+                text = day.format(if (mode == CalendarMode.MONTH) monthName else longDay),
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
+            )
+            ActionIcon(R.drawable.ic_next, "Next $unit") { move(1) }
+            TextButton(onClick = { onDayChange(today) }, enabled = day != today) { Text("Today") }
+        }
+        when (mode) {
+            CalendarMode.AGENDA -> Agenda(state, day, today, onOpenItem)
+            CalendarMode.DAY -> DayTimeline(state, day, onOpenItem)
+            CalendarMode.MONTH -> Month(state, day, today, onDayChange, onOpenItem)
+        }
+    }
+}
+
+@Composable
+private fun Agenda(state: CalendarState, from: LocalDate, today: LocalDate, onOpen: (AgendaItem) -> Unit) {
+    val days = (0L until AGENDA_DAYS).map(from::plusDays)
+        .map { it to state.items.on(it) }
+        .filter { it.second.isNotEmpty() }
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (state.loaded && days.isEmpty()) {
+            EmptyNote("The next $AGENDA_DAYS days are open", "Tap New event, or plan time from a task.")
+        }
+        days.forEach { (day, items) ->
+            SectionLabel(formatDay(day, today).replaceFirstChar(Char::uppercase))
+            items.forEach { AgendaCard(it, day, { onOpen(it) }) }
+        }
+    }
+}
+
+@Composable
+private fun DayTimeline(state: CalendarState, day: LocalDate, onOpen: (AgendaItem) -> Unit) {
+    val items = state.items.on(day)
+    val timed = items.filter { !it.allDay }
+    val scroll = rememberScrollState()
+    val firstHour = (timed.minOfOrNull { if (it.start.toLocalDate() < day) 0 else it.start.hour } ?: 8)
+        .minus(1).coerceAtLeast(0)
+    val target = with(LocalDensity.current) { (HourHeight * firstHour).roundToPx() }
+    LaunchedEffect(day, state.loaded) { scroll.scrollTo(target) }
+
+    Column {
+        val allDay = items.filter { it.allDay }
+        if (allDay.isNotEmpty()) {
+            FlowRow(
+                modifier = Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                allDay.forEach { ChoiceChip("${it.kind.label}: ${it.title}", selected = false) { onOpen(it) } }
+            }
+        }
+        Column(Modifier.verticalScroll(scroll).padding(bottom = 96.dp)) {
+            Box(Modifier.fillMaxWidth().height(HourHeight * 24)) {
+                (0..23).forEach { hour ->
+                    Row(Modifier.offset(y = HourHeight * hour)) {
+                        Text(
+                            text = formatTime(LocalTime.of(hour, 0)),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(64.dp),
+                        )
+                        HorizontalDivider(Modifier.padding(top = 6.dp))
+                    }
+                }
+                BoxWithConstraints(Modifier.padding(start = 68.dp).fillMaxWidth()) {
+                    timed.inLanes().forEach { lane ->
+                        val start = maxOf(lane.item.start, day.atStartOfDay())
+                        val end = minOf(lane.item.end, day.plusDays(1).atStartOfDay())
+                        val from = Duration.between(day.atStartOfDay(), start).toMinutes()
+                        val minutes = Duration.between(start, end).toMinutes()
+                        val width = maxWidth / lane.columns
+                        TimelineItem(
+                            lane.item,
+                            day,
+                            Modifier.offset(x = width * lane.column, y = HourHeight * (from / 60f) + 6.dp)
+                                .width(width - 4.dp)
+                                .height((HourHeight * (minutes / 60f)).coerceAtLeast(28.dp)),
+                        ) { onOpen(lane.item) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimelineItem(item: AgendaItem, day: LocalDate, modifier: Modifier, onOpen: () -> Unit) {
+    val planned = item.kind == AgendaKind.BLOCK
+    Surface(
+        onClick = onOpen,
+        modifier = modifier.semantics { contentDescription = "${item.kind.label}: ${item.title}, ${item.timeText(day)}" },
+        shape = MaterialTheme.shapes.small,
+        color = if (planned) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primary,
+        contentColor = if (planned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary,
+    ) {
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp).clearAndSetSemantics {}) {
+            Text(
+                item.title,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(item.kind.label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun Month(
+    state: CalendarState,
+    day: LocalDate,
+    today: LocalDate,
+    onDayChange: (LocalDate) -> Unit,
+    onOpen: (AgendaItem) -> Unit,
+) {
+    val month = YearMonth.from(day)
+    val first = month.atDay(1).let { it.minusDays(it.dayOfWeek.value - 1L) }
+    val weeks = generateSequence(first) { it.plusWeeks(1) }.takeWhile { it <= month.atEndOfMonth() }.toList()
+
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column {
+            Row {
+                listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").forEach {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            weeks.forEach { week ->
+                Row {
+                    (0L..6L).map(week::plusDays).forEach { date ->
+                        MonthDay(
+                            date = date,
+                            count = state.items.on(date).size,
+                            inMonth = YearMonth.from(date) == month,
+                            isToday = date == today,
+                            selected = date == day,
+                            modifier = Modifier.weight(1f),
+                        ) { onDayChange(date) }
+                    }
+                }
+            }
+        }
+        SectionLabel(formatDay(day, today).replaceFirstChar(Char::uppercase))
+        val items = state.items.on(day)
+        if (state.loaded && items.isEmpty()) EmptyNote("Nothing on this day", "Tap New event to add something.")
+        items.forEach { AgendaCard(it, day, { onOpen(it) }) }
+    }
+}
+
+@Composable
+private fun MonthDay(
+    date: LocalDate,
+    count: Int,
+    inMonth: Boolean,
+    isToday: Boolean,
+    selected: Boolean,
+    modifier: Modifier,
+    onSelect: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.small
+    val description = buildString {
+        append(date.format(longDay))
+        if (isToday) append(", today")
+        append(if (count == 0) ", nothing planned" else ", $count planned")
+    }
+    Column(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .padding(2.dp)
+            .clip(shape)
+            .background(if (selected) colors.primary else colors.background)
+            .then(if (isToday && !selected) Modifier.border(1.dp, colors.primary, shape) else Modifier)
+            .selectable(selected = selected, onClick = onSelect)
+            .semantics { contentDescription = description },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        val color = when {
+            selected -> colors.onPrimary
+            inMonth -> colors.onBackground
+            else -> colors.onSurfaceVariant
+        }
+        Text(
+            date.dayOfMonth.toString(),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (inMonth) FontWeight.SemiBold else FontWeight.Light,
+            color = color,
+        )
+        Text(
+            if (count == 0) "" else "$count",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) colors.onPrimary else colors.secondary,
+        )
+    }
+}
