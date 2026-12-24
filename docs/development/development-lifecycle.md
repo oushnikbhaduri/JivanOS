@@ -2,9 +2,9 @@
 
 > **Document Focus:** Version order, scope and exit tests  
 > **Authority:** [`sad.md`](../../sad.md) Section 4  
-> **Current Version:** `v1.1.0`  
+> **Current Version:** `v1.2.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0003`](../changes/CR-2026-0003-android-version-plan.md)  
+> **Associated CR:** [`CR-2026-0013`](../changes/CR-2026-0013-v1.3-in-app-updates.md)  
 > **Status:** `Proposed`  
 
 JivanOS grows one useful module at a time. A version is finished when its exit test passes on the owner's phone, not when a date arrives.
@@ -23,6 +23,7 @@ JivanOS grows one useful module at a time. A version is finished when its exit t
 | v1.0 | Stability and encrypted backup | Two weeks without lost data or a missed reminder |
 | v1.1 | Smart planning | Defined in its CR |
 | v1.2 | App blocking trial | Defined in its CR |
+| v1.3 | In-app updates | Defined in its CR |
 | v2.0 | Personal server and sync | Defined in its CR |
 | v2.1 | Windows and Linux, optional | Decided after the mobile app works well |
 
@@ -51,7 +52,7 @@ At the owner's request, v0.2 to v1.2 are built one after another without waiting
 
 ## 5. Current state
 
-v0.2 to v1.2 are proposed in CR-2026-0004 to CR-2026-0012. v0.1 is implemented under [CR-2026-0002](../changes/CR-2026-0002-v0.1-foundation-and-karya.md) and awaits the owner's phone test and review.
+v0.1 to v1.2 are implemented and merged, and await the owner's phone tests and the first release. v1.3 is proposed in [CR-2026-0013](../changes/CR-2026-0013-v1.3-in-app-updates.md) and awaits his authorization.
 
 ---
 
@@ -62,3 +63,4 @@ v0.2 to v1.2 are proposed in CR-2026-0004 to CR-2026-0012. v0.1 is implemented u
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0001 | Initial version. |
 | `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | Updated the current state for v0.1. |
 | `v1.1.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0003 | Proposed consecutive building of Android versions, with pre-releases before phone confirmation. |
+| `v1.2.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0013 | Added v1.3 and updated the current state. |

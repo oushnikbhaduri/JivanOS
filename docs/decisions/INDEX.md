@@ -9,3 +9,4 @@
 | [ADR-0005](ADR-0005-usage-access-and-background-checks.md) | Usage access and background checks | Accepted |
 | [ADR-0006](ADR-0006-backup-encryption.md) | Backup encryption | Accepted |
 | [ADR-0007](ADR-0007-app-blocking-method.md) | App blocking method | Accepted |
+| [ADR-0008](ADR-0008-in-app-updates.md) | In-app updates | Proposed |
