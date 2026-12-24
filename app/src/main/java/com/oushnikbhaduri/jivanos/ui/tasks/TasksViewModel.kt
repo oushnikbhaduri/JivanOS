@@ -47,9 +47,9 @@ class TasksViewModel(
         TasksState(today, tasks, loaded = true, occurrences)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TasksState(currentDay()))
 
-    fun capture(title: String, dueDate: LocalDate?, onCreated: (Task) -> Unit) {
+    fun capture(title: String, dueDate: LocalDate?, projectId: String? = null, onCreated: (Task) -> Unit) {
         if (title.isBlank()) return
-        viewModelScope.launch { onCreated(repository.capture(title, dueDate)) }
+        viewModelScope.launch { onCreated(repository.capture(title, dueDate, projectId)) }
     }
 
     fun setDone(task: Task, done: Boolean) {

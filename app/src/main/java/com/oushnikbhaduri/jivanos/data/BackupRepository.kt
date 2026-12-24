@@ -44,6 +44,15 @@ interface BackupDao {
     @Query("SELECT * FROM habit_entries ORDER BY createdAt, id")
     suspend fun habitEntries(): List<HabitEntryEntity>
 
+    @Query("SELECT * FROM projects ORDER BY createdAt, id")
+    suspend fun projects(): List<ProjectEntity>
+
+    @Query("SELECT * FROM focus_sessions ORDER BY createdAt, id")
+    suspend fun focusSessions(): List<FocusSessionEntity>
+
+    @Query("SELECT * FROM focus_events ORDER BY createdAt, id")
+    suspend fun focusEvents(): List<FocusEventEntity>
+
     @Upsert suspend fun putTasks(rows: List<TaskEntity>)
     @Upsert suspend fun putSubtasks(rows: List<SubtaskEntity>)
     @Upsert suspend fun putDateChanges(rows: List<TaskDateChangeEntity>)
@@ -64,6 +73,13 @@ interface BackupDao {
     @Query("DELETE FROM habits") suspend fun clearHabits()
     @Query("DELETE FROM habit_schedules") suspend fun clearHabitSchedules()
     @Query("DELETE FROM habit_entries") suspend fun clearHabitEntries()
+    @Upsert suspend fun putProjects(rows: List<ProjectEntity>)
+    @Upsert suspend fun putFocusSessions(rows: List<FocusSessionEntity>)
+    @Upsert suspend fun putFocusEvents(rows: List<FocusEventEntity>)
+
+    @Query("DELETE FROM projects") suspend fun clearProjects()
+    @Query("DELETE FROM focus_sessions") suspend fun clearFocusSessions()
+    @Query("DELETE FROM focus_events") suspend fun clearFocusEvents()
     @Query("DELETE FROM tasks") suspend fun clearTasks()
     @Query("DELETE FROM task_date_changes") suspend fun clearDateChanges()
     @Query("DELETE FROM events") suspend fun clearEvents()
@@ -85,6 +101,9 @@ interface BackupDao {
         habits = habits(),
         habitSchedules = habitSchedules(),
         habitEntries = habitEntries(),
+        projects = projects(),
+        focusSessions = focusSessions(),
+        focusEvents = focusEvents(),
     )
 
     /** Runs in one transaction: if any row fails, the existing data stays as it was. */
@@ -101,7 +120,13 @@ interface BackupDao {
         clearHabits()
         clearHabitSchedules()
         clearHabitEntries()
+        clearProjects()
+        clearFocusSessions()
+        clearFocusEvents()
         putTasks(backup.tasks)
+        putProjects(backup.projects)
+        putFocusSessions(backup.focusSessions)
+        putFocusEvents(backup.focusEvents)
         putOccurrences(backup.taskOccurrences)
         putSkips(backup.eventSkips)
         putRoutines(backup.routines)

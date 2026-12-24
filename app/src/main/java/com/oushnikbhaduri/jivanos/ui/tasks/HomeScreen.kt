@@ -38,6 +38,8 @@ import com.oushnikbhaduri.jivanos.ui.ScreenHeader
 import com.oushnikbhaduri.jivanos.ui.SectionLabel
 import com.oushnikbhaduri.jivanos.ui.TaskCard
 import com.oushnikbhaduri.jivanos.ui.calendar.CalendarState
+import com.oushnikbhaduri.jivanos.ui.focus.FocusCard
+import com.oushnikbhaduri.jivanos.ui.focus.FocusScreenState
 import com.oushnikbhaduri.jivanos.ui.habits.HabitCard
 import java.time.LocalDate
 import java.time.ZoneId
@@ -49,6 +51,8 @@ private val fullDate = DateTimeFormatter.ofPattern("EEEE, d MMMM")
 fun HomeScreen(
     state: TasksState,
     calendar: CalendarState,
+    focus: FocusScreenState,
+    onOpenFocus: () -> Unit,
     habits: List<Habit>,
     onHabitDone: (Habit, Boolean) -> Unit,
     onOpenHabit: (Habit) -> Unit,
@@ -92,6 +96,7 @@ fun HomeScreen(
                 Count("Inbox", state.tasks.inList(TaskList.INBOX, state.today).size, Modifier.weight(1f))
             }
         }
+        item { FocusCard(focus, state.today, state.tasks, onOpenFocus) }
         val next = calendar.agenda.on(state.today).nextActivity(calendar.now)
         if (next != null) {
             item {

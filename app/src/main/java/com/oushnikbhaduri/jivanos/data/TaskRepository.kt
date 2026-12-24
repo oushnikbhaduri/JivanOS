@@ -22,12 +22,13 @@ class TaskRepository(
 
     suspend fun find(id: String): Task? = dao.find(id)?.takeIf { it.task.deletedAt == null }?.toTask()
 
-    suspend fun capture(title: String, dueDate: LocalDate? = null): Task {
+    suspend fun capture(title: String, dueDate: LocalDate? = null, projectId: String? = null): Task {
         val task = Task(
             id = UUID.randomUUID().toString(),
             title = title.trim(),
             dueDate = dueDate,
             createdAt = now(),
+            projectId = projectId,
         )
         save(task)
         return task
@@ -181,6 +182,7 @@ private fun TaskWithSubtasks.toTask() = Task(
     updatedAt = task.updatedAt,
     recurrence = task.recurrence?.let(Recurrence::parse),
     occurrenceDay = task.occurrenceDay.toDate(),
+    projectId = task.projectId,
 )
 
 private fun Task.toEntity(updatedAt: Long) = TaskEntity(
@@ -200,4 +202,5 @@ private fun Task.toEntity(updatedAt: Long) = TaskEntity(
     deletedAt = null,
     recurrence = recurrence?.encode(),
     occurrenceDay = occurrenceDay?.toString(),
+    projectId = projectId,
 )

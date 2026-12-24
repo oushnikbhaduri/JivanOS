@@ -27,6 +27,10 @@ data class Backup(
     val habits: List<HabitEntity> = emptyList(),
     val habitSchedules: List<HabitScheduleEntity> = emptyList(),
     val habitEntries: List<HabitEntryEntity> = emptyList(),
+    // Added in version 4.
+    val projects: List<ProjectEntity> = emptyList(),
+    val focusSessions: List<FocusSessionEntity> = emptyList(),
+    val focusEvents: List<FocusEventEntity> = emptyList(),
 ) {
     val visibleTaskCount: Int get() = tasks.count { it.deletedAt == null }
     val visibleEventCount: Int get() = events.count { it.deletedAt == null }
@@ -40,7 +44,7 @@ data class Backup(
 
     companion object {
         const val FORMAT = "jivanos-backup"
-        const val VERSION = 3
+        const val VERSION = 4
     }
 }
 
@@ -75,7 +79,8 @@ object BackupCodec {
             backup.tasks.all { it.isValid() } &&
             backup.subtasks.all { it.title.isNotBlank() } &&
             backup.hasValidCalendar(taskIds) &&
-            backup.hasValidHabits(taskIds)
+            backup.hasValidHabits(taskIds) &&
+            backup.hasValidFocus()
         if (!consistent) throw BackupException("This backup is damaged, so nothing was changed.")
         return backup
     }
@@ -99,6 +104,18 @@ object BackupCodec {
             events.all { it.isValid() } &&
             timeBlocks.all { it.taskId in taskIds && it.endAt > it.startAt && it.zone.isZone() } &&
             reminders.all { it.isValid() }
+    }
+
+    private fun Backup.hasValidFocus(): Boolean {
+        val sessionIds = focusSessions.map { it.id }.toSet()
+        return listOf(projects.map { it.id }, focusSessions.map { it.id }, focusEvents.map { it.id })
+            .all { it.toSet().size == it.size } &&
+            projects.all { it.name.isNotBlank() && it.startDate.isDateOrNull() && it.dueDate.isDateOrNull() } &&
+            focusSessions.all { session ->
+                (session.plannedMinutes ?: 1) > 0 && session.breakMinutes >= 0 &&
+                    (session.endedAt == null || session.endedAt >= session.startedAt)
+            } &&
+            focusEvents.all { it.sessionId in sessionIds }
     }
 
     private fun Backup.hasValidHabits(taskIds: Set<String>): Boolean {

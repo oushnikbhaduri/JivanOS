@@ -37,6 +37,7 @@ data class TaskDraft(
     val newSubtask: String = "",
     val reminderTime: LocalTime? = null,
     val recurrence: Recurrence? = null,
+    val projectId: String? = null,
 ) {
     val problem: String?
         get() = when {
@@ -85,6 +86,7 @@ data class TaskDraft(
         dueDate = dueDate,
         estimateMinutes = estimate.toIntOrNull(),
         subtasks = subtasks.map { it.copy(title = it.title.trim()) },
+        projectId = projectId,
     )
 }
 
@@ -100,6 +102,7 @@ fun Task.toDraft(reminderTime: LocalTime? = null) = TaskDraft(
     subtasks = subtasks,
     reminderTime = reminderTime,
     recurrence = recurrence,
+    projectId = projectId,
 )
 
 data class EditorState(

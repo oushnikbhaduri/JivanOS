@@ -5,9 +5,13 @@ import android.content.Context
 import androidx.room.Room
 import com.oushnikbhaduri.jivanos.data.BackupRepository
 import com.oushnikbhaduri.jivanos.data.CalendarRepository
+import com.oushnikbhaduri.jivanos.data.FocusRepository
 import com.oushnikbhaduri.jivanos.data.HabitRepository
 import com.oushnikbhaduri.jivanos.data.JivanDatabase
+import com.oushnikbhaduri.jivanos.data.ProjectRepository
 import com.oushnikbhaduri.jivanos.data.TaskRepository
+import com.oushnikbhaduri.jivanos.reminders.FocusAlarms
+import com.oushnikbhaduri.jivanos.reminders.Notifier
 import com.oushnikbhaduri.jivanos.reminders.ReminderScheduler
 import com.oushnikbhaduri.jivanos.ui.Messenger
 import kotlinx.coroutines.CoroutineScope
@@ -24,7 +28,7 @@ class JivanApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        container.keepRemindersCurrent()
+        container.keepAlarmsCurrent()
     }
 }
 
@@ -40,12 +44,16 @@ class AppContainer(context: Context) {
     val calendar = CalendarRepository(database.calendarDao())
     val backups = BackupRepository(database.backupDao())
     val habits = HabitRepository(database.habitDao())
-    val reminders = ReminderScheduler(context, calendar, tasks, habits)
+    val projects = ProjectRepository(database.projectDao())
+    val focus = FocusRepository(database.focusDao())
+    val notifier = Notifier(context)
+    val reminders = ReminderScheduler(context, notifier, calendar, tasks, habits)
+    val focusAlarms = FocusAlarms(context, notifier, focus)
     val messenger = Messenger()
 
     /** Any change to tasks, events or reminders sets the next alarm again. */
     @OptIn(FlowPreview::class)
-    fun keepRemindersCurrent() {
+    fun keepAlarmsCurrent() {
         merge(
             tasks.observeTasks(),
             calendar.observeEvents(),
@@ -57,5 +65,6 @@ class AppContainer(context: Context) {
             .debounce(300)
             .onEach { reminders.check() }
             .launchIn(scope)
+        focus.observeSessions().onEach { focusAlarms.check() }.launchIn(scope)
     }
 }

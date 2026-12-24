@@ -32,7 +32,7 @@ class ReminderSchedulerTest {
     private var time = 1_000_000L
     private val calendar = CalendarRepository(database.calendarDao()) { time }
     private val scheduler =
-        ReminderScheduler(app, calendar, TaskRepository(database.taskDao()) { time }, HabitRepository(database.habitDao())) { time }
+        ReminderScheduler(app, Notifier(app), calendar, TaskRepository(database.taskDao()) { time }, HabitRepository(database.habitDao())) { time }
     private val notifications = shadowOf(app.getSystemService(NotificationManager::class.java))
     private val nextAlarm get() = shadowOf(app.getSystemService(AlarmManager::class.java)).nextScheduledAlarm
     private val start = 10_000_000L

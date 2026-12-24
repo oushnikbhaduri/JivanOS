@@ -14,7 +14,9 @@ class ReminderReceiver : BroadcastReceiver() {
         val pending = goAsync()
         container.scope.launch {
             try {
-                container.reminders.check()
+                if (intent.action == Intent.ACTION_TIME_CHANGED) container.focusAlarms.clockWasSet()
+                container.focusAlarms.check()
+                if (intent.action != ACTION_FOCUS) container.reminders.check()
             } finally {
                 pending.finish()
             }
@@ -23,8 +25,10 @@ class ReminderReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_CHECK = "com.oushnikbhaduri.jivanos.CHECK_REMINDERS"
+        const val ACTION_FOCUS = "com.oushnikbhaduri.jivanos.CHECK_FOCUS"
         private val ACTIONS = setOf(
             ACTION_CHECK,
+            ACTION_FOCUS,
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED,

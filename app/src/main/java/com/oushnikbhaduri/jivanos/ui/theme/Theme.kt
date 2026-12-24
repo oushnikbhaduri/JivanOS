@@ -47,6 +47,10 @@ private val JivanColors = lightColorScheme(
     surfaceContainerHighest = Sand,
     outline = WarmGrey,
     outlineVariant = Divider,
+    // The message bar at the bottom.
+    inverseSurface = Ink,
+    inverseOnSurface = Paper,
+    inversePrimary = Color(0xFFE9BE85),
     error = Alert,
     onError = Paper,
 )
