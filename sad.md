@@ -1,0 +1,94 @@
+# JivanOS: Software Architecture Document
+
+> **Document Focus:** System purpose, structure, invariants and constraints  
+> **Authority:** Project owner  
+> **Current Version:** `v1.0.0`  
+> **Last Updated:** `2026-12-24`  
+> **Associated CR:** [`CR-2026-0001`](docs/changes/CR-2026-0001-adopt-governance.md)  
+> **Status:** `Proposed`  
+
+This is the highest technical authority in the repository. It becomes binding when the owner merges it.
+
+## 1. Purpose
+
+JivanOS gives one person a single private place for tasks, time, habits, focus, screen time, goals and reflection. The phone is the main workspace, and every daily action works without a network or account.
+
+## 2. Principles
+
+1. Offline first
+2. Data owned by the user and stored locally
+3. Private by default
+4. Calm, without guilt or pressure
+5. One shared model of time across modules
+6. Growth one module at a time
+
+## 3. Structure
+
+```mermaid
+flowchart TD
+    UI["Screens (Jetpack Compose)"] --> VM["ViewModels"]
+    VM --> REPO["Repositories"]
+    REPO --> DAO["Room DAOs"]
+    DAO --> DB["SQLite database on the phone"]
+    VM --> DOMAIN["Domain rules (plain Kotlin)"]
+    REPO --> DOMAIN
+    REPO --> BACKUP["Backup file chosen by the user"]
+```
+
+Status: `Proposed / Planned`. The app starts as one Gradle module with packages for `domain`, `data` and `ui`.
+
+The domain package has no Android imports, so a later desktop version could reuse it.
+
+## 4. Modules
+
+| Module | Purpose | First version |
+|---|---|---|
+| Karya | Tasks and projects | v0.1 |
+| Calendar | Events and time blocks | v0.2 |
+| Abhyasa | Habits and routines | v0.3 |
+| Dhyana | Focus and actual time | v0.4 |
+| Sanyam | Screen time and limits | v0.5 |
+| Sankalpa | Goals and milestones | v0.6 |
+| Atmachintan | Reflection and summaries | v0.7 |
+
+Home combines what these modules expose. It owns no data.
+
+## 5. Data invariants
+
+- **D1:** Every synchronizable record has a UUID, created and updated times, and a deleted marker.
+- **D2:** A deadline, planned time and actual time are never stored as one value.
+- **D3:** Time blocks are separate records, so one task can have several.
+- **D4:** One occurrence of a repeating item can be skipped or moved without changing the rest.
+- **D5:** Links between goals and other items are stored explicitly.
+- **D6:** An update never erases existing data.
+- **D7:** A backup is complete, versioned and validated before it is restored.
+
+D3 to D5 apply when their modules arrive.
+
+## 6. Privacy and security
+
+- **S1:** Version 1 has no internet permission.
+- **S2:** App data is excluded from Android cloud backup.
+- **S3:** Sensitive access is optional, explained and requested only when needed.
+- **S4:** Signing keys stay outside the repository.
+- **S5:** Backups are readable files until encrypted backup arrives in v1.0. The app must say so.
+
+## 7. Quality
+
+Domain rules, storage, migrations and backups have automated tests. Reminders, timers and screen time also need tests on the owner's phone. GitHub Actions runs the shared checks.
+
+## 8. Design
+
+The interface is warm, clear and quiet. Accessibility and Undo are requirements, not polish. Rule 09 holds the details.
+
+## 9. Future sync
+
+Sync through a personal server is planned for v2.0 and needs its own decisions. Local reads and writes will never depend on it.
+
+---
+
+## Revision History
+
+| Version | Date | Author / Agent | Associated CR | Summary of Changes |
+|---|---|---|---|---|
+| `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0001 | Initial version. |

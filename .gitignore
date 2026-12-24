@@ -1,0 +1,23 @@
+# Build output
+.gradle/
+.kotlin/
+build/
+local.properties
+
+# Editors
+.idea/
+*.iml
+.DS_Store
+
+# Signing keys must never be committed
+*.jks
+*.keystore
+*.p12
+*.base64
+keystore.properties
+
+# Personal data must never be committed
+jivanos-backup*.json
+*.db
+*.db-shm
+*.db-wal
