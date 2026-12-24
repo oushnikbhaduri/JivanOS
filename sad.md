@@ -2,9 +2,9 @@
 
 > **Document Focus:** System purpose, structure, invariants and constraints  
 > **Authority:** Project owner  
-> **Current Version:** `v1.5.0`  
+> **Current Version:** `v1.6.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0008`](docs/changes/CR-2026-0008-v0.6-sankalpa.md)  
+> **Associated CR:** [`CR-2026-0009`](docs/changes/CR-2026-0009-v0.7-atmachintan.md)  
 > **Status:** `Proposed`  
 
 This is the highest technical authority in the repository. It becomes binding when the owner merges it.
@@ -35,7 +35,7 @@ flowchart TD
     REPO --> BACKUP["Backup file chosen by the user"]
 ```
 
-Status: `Implemented` for the foundation, Karya, Calendar, Abhyasa, Dhyana, Sanyam and Sankalpa. The app starts as one Gradle module with packages for `domain`, `data` and `ui`.
+Status: `Implemented` for the foundation, Karya, Calendar, Abhyasa, Dhyana, Sanyam, Sankalpa and Atmachintan. The app starts as one Gradle module with packages for `domain`, `data` and `ui`.
 
 The domain package has no Android imports, so a later desktop version could reuse it.
 
@@ -100,3 +100,4 @@ Sync through a personal server is planned for v2.0 and needs its own decisions. 
 | `v1.3.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0006 | Recorded that Dhyana and projects are implemented. |
 | `v1.4.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0007 | Recorded that Sanyam is implemented. |
 | `v1.5.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0008 | Recorded that Sankalpa is implemented. |
+| `v1.6.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0009 | Recorded that Atmachintan is implemented. |
