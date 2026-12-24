@@ -68,7 +68,7 @@ data class Recurrence(
 
     /** Such as "day 24" or "the last Friday". */
     fun monthDayName(): String = monthWeek?.let { week ->
-        val name = start.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+        val name = start.dayOfWeek.fullName()
         "the ${if (week == LAST_WEEK) "last" else listOf("first", "second", "third", "fourth")[week - 1]} $name"
     } ?: "day ${start.dayOfMonth}"
 
@@ -98,6 +98,8 @@ data class Recurrence(
 }
 
 fun DayOfWeek.shortName(): String = getDisplayName(TextStyle.SHORT, Locale.getDefault())
+
+fun DayOfWeek.fullName(): String = getDisplayName(TextStyle.FULL, Locale.getDefault())
 
 /** Weeks start on Monday. */
 fun LocalDate.monday(): LocalDate = minusDays(dayOfWeek.value - 1L)

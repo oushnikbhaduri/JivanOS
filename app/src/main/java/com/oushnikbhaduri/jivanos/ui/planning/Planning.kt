@@ -29,13 +29,15 @@ import androidx.lifecycle.viewModelScope
 import com.oushnikbhaduri.jivanos.data.CalendarRepository
 import com.oushnikbhaduri.jivanos.data.PlanningRepository
 import com.oushnikbhaduri.jivanos.domain.Agenda
-import com.oushnikbhaduri.jivanos.domain.PlanTemplate
 import com.oushnikbhaduri.jivanos.domain.Placement
+import com.oushnikbhaduri.jivanos.domain.PlanTemplate
 import com.oushnikbhaduri.jivanos.domain.WorkDay
 import com.oushnikbhaduri.jivanos.domain.firstDay
 import com.oushnikbhaduri.jivanos.domain.formatDay
 import com.oushnikbhaduri.jivanos.domain.formatTime
+import com.oushnikbhaduri.jivanos.domain.fullName
 import com.oushnikbhaduri.jivanos.domain.placedOn
+import com.oushnikbhaduri.jivanos.domain.shortName
 import com.oushnikbhaduri.jivanos.domain.templateItems
 import com.oushnikbhaduri.jivanos.ui.ChoiceChip
 import com.oushnikbhaduri.jivanos.ui.DateField
@@ -49,8 +51,6 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.format.TextStyle
-import java.util.Locale
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -203,7 +203,7 @@ private fun UseTemplate(
     DateField(if (template.days == 7) "Week of" else "Day", template.firstDay(day), today) { day = it }
     placements.forEach { placement ->
         val slot = placement.slot
-        val weekday = slot.start.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+        val weekday = slot.start.dayOfWeek.shortName()
         Column {
             Text("${if (template.days == 7) "$weekday, " else ""}${formatTime(slot.start.toLocalTime())} · ${placement.item.title}")
             if (placement.conflicts.isNotEmpty()) {
@@ -227,7 +227,7 @@ private fun UseTemplate(
 
 @Composable
 private fun WorkDayRow(day: WorkDay, onChange: (WorkDay) -> Unit) {
-    val name = day.day.getDisplayName(TextStyle.FULL, Locale.getDefault())
+    val name = day.day.fullName()
     Column {
         Row(
             modifier = Modifier.fillMaxWidth()
