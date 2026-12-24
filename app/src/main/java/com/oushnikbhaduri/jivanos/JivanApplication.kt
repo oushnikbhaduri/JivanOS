@@ -10,6 +10,7 @@ import com.oushnikbhaduri.jivanos.backup.DocumentFolder
 import com.oushnikbhaduri.jivanos.backup.KeystoreVault
 import com.oushnikbhaduri.jivanos.backup.PasswordVault
 import com.oushnikbhaduri.jivanos.data.BackupRepository
+import com.oushnikbhaduri.jivanos.data.BlockRepository
 import com.oushnikbhaduri.jivanos.data.CalendarRepository
 import com.oushnikbhaduri.jivanos.data.FocusRepository
 import com.oushnikbhaduri.jivanos.data.GoalRepository
@@ -25,6 +26,7 @@ import com.oushnikbhaduri.jivanos.reminders.Notifier
 import com.oushnikbhaduri.jivanos.reminders.ReminderScheduler
 import com.oushnikbhaduri.jivanos.ui.Messenger
 import com.oushnikbhaduri.jivanos.usage.AndroidUsageSource
+import com.oushnikbhaduri.jivanos.usage.AppBlocker
 import com.oushnikbhaduri.jivanos.usage.UsageAlarms
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +68,8 @@ class AppContainer(private val context: Context, val vault: PasswordVault) {
     val notifier = Notifier(context)
     val usage = UsageRepository(database.usageDao(), AndroidUsageSource(context))
     val usageAlarms = UsageAlarms(context, notifier, usage)
+    val blocks = BlockRepository(database.blockDao())
+    val blocker = AppBlocker(context, blocks, usage, focus)
     val reminders = ReminderScheduler(context, notifier, calendar, tasks, habits, reflections)
     val focusAlarms = FocusAlarms(context, notifier, focus)
     val autoBackup = AutoBackup(context, backups, vault, notifier) { DocumentFolder(context.contentResolver, Uri.parse(it)) }
@@ -75,13 +79,14 @@ class AppContainer(private val context: Context, val vault: PasswordVault) {
     suspend fun eraseEverything() = withContext(Dispatchers.IO) {
         database.clearAllTables()
         vault.set(null)
+        blocker.setEnabled(false)
         autoBackup.setFolder(null)
         context.contentResolver.persistedUriPermissions.forEach {
             context.contentResolver.releasePersistableUriPermission(
                 it.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
             )
         }
-        listOf("reminders", "focus", "usage", "auto-backup").forEach { name ->
+        listOf("reminders", "focus", "usage", "auto-backup", "blocking").forEach { name ->
             context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
         }
         notifier.clear()
@@ -108,6 +113,10 @@ class AppContainer(private val context: Context, val vault: PasswordVault) {
             .launchIn(scope)
         usage.observeLimits().onEach { usageAlarms.check() }.launchIn(scope)
         scope.launch { autoBackup.runIfDue() }
+        merge(focus.observeSessions(), blocks.observeBlocks(), usage.observeLimits(), blocker.enabled)
+            .debounce(300)
+            .onEach { blocker.update() }
+            .launchIn(scope)
         focus.observeSessions().onEach { focusAlarms.check() }.launchIn(scope)
     }
 }

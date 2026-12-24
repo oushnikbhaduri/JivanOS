@@ -9,6 +9,7 @@ import androidx.room.Upsert
 import com.oushnikbhaduri.jivanos.domain.AppLimit
 import com.oushnikbhaduri.jivanos.domain.AppUsage
 import com.oushnikbhaduri.jivanos.domain.UsageEvent
+import com.oushnikbhaduri.jivanos.domain.openApp
 import com.oushnikbhaduri.jivanos.domain.timePerApp
 import com.oushnikbhaduri.jivanos.domain.toLocal
 import com.oushnikbhaduri.jivanos.domain.toMillis
@@ -122,6 +123,15 @@ class UsageRepository(
         if ((events.minOfOrNull { it.at } ?: return null) > day.start()) return null
         val until = day.atTime(current.toLocalTime()).toMillis(zone())
         return (events.timePerApp(day.start(), until) - source.ignoredApps()).values.sum()
+    }
+
+    /** The app on screen, from the last few seconds of events and what was open [before]. */
+    fun openApp(before: String?, since: Long): String? = source.events(since, now()).openApp(before)
+
+    fun usedToday(app: String): Long {
+        val time = now()
+        val start = time.toLocal(zone()).toLocalDate().start()
+        return source.events(start, time).timePerApp(start, time)[app] ?: 0
     }
 
     /** Null removes the limit. */

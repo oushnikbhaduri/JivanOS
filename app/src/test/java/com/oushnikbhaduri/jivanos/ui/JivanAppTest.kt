@@ -372,12 +372,24 @@ class JivanAppTest {
     }
 
     @Test
+    fun `app blocking stays off without access`() {
+        compose.onNodeWithText("Insights").performClick()
+        compose.onNodeWithText("Screen time").performClick()
+        compose.onNodeWithText("App blocking").performScrollTo().performClick()
+        waitForText("Usage access: not allowed")
+        compose.onNode(hasText("Block chosen apps") and hasClickAction()).assertIsNotEnabled()
+        screenshot("31-blocking")
+        assertEquals(false, container.blocker.enabled.value)
+    }
+
+    @Test
     fun `the app has no internet permission`() {
         val context = compose.activity
         assertEquals(PackageManager.PERMISSION_DENIED, context.checkSelfPermission(Manifest.permission.INTERNET))
         val requested = context.packageManager
             .getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
-        val expected = listOf("POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "USE_EXACT_ALARM", "SCHEDULE_EXACT_ALARM", "PACKAGE_USAGE_STATS")
+        val expected = listOf("POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "USE_EXACT_ALARM", "SCHEDULE_EXACT_ALARM", "PACKAGE_USAGE_STATS") +
+            listOf("SYSTEM_ALERT_WINDOW", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE")
         val android = requested.filter { it.startsWith("android.permission.") }.map { it.substringAfterLast('.') }
         assertTrue(android.toString(), expected.containsAll(android))
     }

@@ -48,6 +48,7 @@ import com.oushnikbhaduri.jivanos.domain.pointReached
 import com.oushnikbhaduri.jivanos.ui.ActionIcon
 import com.oushnikbhaduri.jivanos.ui.EditorHeader
 import com.oushnikbhaduri.jivanos.ui.EmptyNote
+import com.oushnikbhaduri.jivanos.ui.LinkCard
 import com.oushnikbhaduri.jivanos.ui.Messenger
 import com.oushnikbhaduri.jivanos.ui.NumberInput
 import com.oushnikbhaduri.jivanos.ui.PaperCard
@@ -102,6 +103,7 @@ fun UsageScreen(
     onRefresh: () -> Unit,
     onSetLimit: (String, AppLimit?) -> Unit,
     onLimitSaved: () -> Unit,
+    onOpenBlocking: () -> Unit,
     onClose: () -> Unit,
 ) {
     LifecycleResumeEffect(Unit) {
@@ -138,6 +140,7 @@ fun UsageScreen(
                 }
                 DayUsage(state, day, today) { editing = it }
             }
+            LinkCard("App blocking", "Experimental: a calm screen over apps you choose", onOpenBlocking)
         }
     }
 }
@@ -260,7 +263,7 @@ private fun LimitDialog(name: String, app: String, limit: AppLimit?, onDismiss: 
         title = { Text(name) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("JivanOS will warn you. It will not block the app.")
+                Text("JivanOS will warn you. It blocks the app only if you also choose it in App blocking.")
                 NumberInput("Minutes a day", minutes) { minutes = it }
                 NumberInput("Warn earlier, at minutes", warn) { warn = it }
                 problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }

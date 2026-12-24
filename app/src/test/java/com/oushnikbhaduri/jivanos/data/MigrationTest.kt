@@ -106,6 +106,16 @@ class MigrationTest {
     }
 
     @Test
+    fun `task links from version 8 survive the upgrade`() = runBlocking {
+        createOldDatabase(8, "eight.db") {
+            it.execSQL("INSERT INTO task_links VALUES ('l', 'a', 'b', 1, 2, NULL)")
+        }
+        val database = Room.databaseBuilder(context, JivanDatabase::class.java, "eight.db").build()
+        assertEquals("b", BackupRepository(database.backupDao()).createBackup().taskLinks.single().dependsOnId)
+        database.close()
+    }
+
+    @Test
     fun `tasks from version 1 survive the upgrade`() = runBlocking {
         createOldDatabase(1, "old.db") {
             it.execSQL(

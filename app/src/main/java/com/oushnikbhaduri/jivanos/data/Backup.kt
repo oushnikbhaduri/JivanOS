@@ -47,6 +47,9 @@ data class Backup(
     val planTemplates: List<PlanTemplateEntity> = emptyList(),
     val planTemplateItems: List<PlanTemplateItemEntity> = emptyList(),
     val taskLinks: List<TaskLinkEntity> = emptyList(),
+    // Added in version 9.
+    val appBlocks: List<AppBlockEntity> = emptyList(),
+    val blockOverrides: List<BlockOverrideEntity> = emptyList(),
 ) {
     val visibleTaskCount: Int get() = tasks.count { it.deletedAt == null }
     val visibleEventCount: Int get() = events.count { it.deletedAt == null }
@@ -60,7 +63,7 @@ data class Backup(
 
     companion object {
         const val FORMAT = "jivanos-backup"
-        const val VERSION = 8
+        const val VERSION = 9
     }
 }
 
@@ -100,7 +103,8 @@ object BackupCodec {
             backup.hasValidUsage() &&
             backup.hasValidGoals() &&
             backup.hasValidReflections() &&
-            backup.hasValidPlanning(taskIds)
+            backup.hasValidPlanning(taskIds) &&
+            backup.hasValidBlocks()
         if (!consistent) throw BackupException("This backup is damaged, so nothing was changed.")
         return backup
     }
@@ -153,6 +157,11 @@ object BackupCodec {
             taskLinks.all { it.taskId in taskIds && it.dependsOnId in taskIds } &&
             links.none { wouldLoop(waits, it.taskId, it.dependsOnId) }
     }
+
+    private fun Backup.hasValidBlocks(): Boolean =
+        listOf(appBlocks.map { it.id }, appBlocks.map { it.app }, blockOverrides.map { it.id })
+            .all { it.toSet().size == it.size } &&
+            appBlocks.all { it.app.isNotBlank() } && blockOverrides.all { it.app.isNotBlank() }
 
     private fun Backup.hasValidGoals(): Boolean {
         val goalIds = goals.map { it.id }.toSet()
