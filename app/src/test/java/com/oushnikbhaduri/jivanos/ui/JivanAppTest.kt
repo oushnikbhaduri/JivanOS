@@ -1,9 +1,9 @@
 package com.oushnikbhaduri.jivanos.ui
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -55,6 +55,11 @@ class JivanAppTest {
         compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isEmpty()
     }
 
+    private fun waitFor(condition: () -> Boolean) = compose.waitUntil(10_000) {
+        compose.waitForIdle() // Lets work queued on the main thread run.
+        condition()
+    }
+
     private fun screenshot(name: String) {
         compose.waitForIdle()
         val view = compose.activity.window.decorView
@@ -84,12 +89,11 @@ class JivanAppTest {
     @Test
     fun `quick capture then complete then undo`() {
         waitForText("Nothing planned for today")
-        compose.onNodeWithText("New task").performClick()
+        compose.onNodeWithContentDescription("New task").performClick()
         waitForText("What needs doing?")
         compose.onNodeWithText("Add task").assertIsNotEnabled()
         compose.onNodeWithText("What needs doing?").performTextInput("Call home")
         compose.onNodeWithText("Tomorrow").assertIsDisplayed()
-        compose.onAllNodes(hasText("Today")).fetchSemanticsNodes()
         compose.onNodeWithText("No date").assertIsDisplayed()
         compose.onNodeWithText("Add details").performClick()
         waitForText("Estimate in minutes")
@@ -159,20 +163,20 @@ class JivanAppTest {
         val uri = Uri.fromFile(file)
 
         compose.runOnUiThread { viewModel.export(uri) }
-        compose.waitUntil(10_000) { viewModel.state.value.message != null }
+        waitFor { viewModel.state.value.message != null }
         assertEquals("Backup saved and checked: 1 tasks.", viewModel.state.value.message)
         assertEquals("Precious", BackupCodec.decode(file.readText()).tasks.single().title)
 
         runBlocking { container.tasks.createBackup().tasks.forEach { container.tasks.setDeleted(it.id, true) } }
         compose.runOnUiThread { viewModel.open(uri) }
-        compose.waitUntil(10_000) { viewModel.state.value.pending != null }
+        waitFor { viewModel.state.value.pending != null }
         compose.runOnUiThread { viewModel.confirmRestore() }
-        compose.waitUntil(10_000) { viewModel.state.value.message != null }
+        waitFor { viewModel.state.value.message != null }
         waitForText("Precious")
 
         file.writeText("not a backup")
         compose.runOnUiThread { viewModel.open(uri) }
-        compose.waitUntil(10_000) { viewModel.state.value.message?.contains("not a readable") == true }
+        waitFor { viewModel.state.value.message?.contains("not a readable") == true }
         assertNotNull(runBlocking { container.tasks.createBackup() }.tasks.single { it.title == "Precious" })
     }
 

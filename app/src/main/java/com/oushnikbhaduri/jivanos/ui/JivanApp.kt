@@ -100,7 +100,8 @@ fun JivanApp(container: AppContainer) {
             if (route == Tab.HOME.route || route == Tab.KARYA.route) {
                 ExtendedFloatingActionButton(
                     onClick = { capturing = true },
-                    icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+                    // The button hides its text from screen readers, so the icon carries the name.
+                    icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = "New task") },
                     text = { Text("New task") },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
