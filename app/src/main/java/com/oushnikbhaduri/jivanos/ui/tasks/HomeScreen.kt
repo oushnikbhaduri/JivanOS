@@ -31,7 +31,6 @@ import com.oushnikbhaduri.jivanos.domain.completedOn
 import com.oushnikbhaduri.jivanos.domain.inList
 import com.oushnikbhaduri.jivanos.domain.isDueOn
 import com.oushnikbhaduri.jivanos.domain.nextActivity
-import com.oushnikbhaduri.jivanos.domain.on
 import com.oushnikbhaduri.jivanos.ui.AgendaCard
 import com.oushnikbhaduri.jivanos.ui.EmptyNote
 import com.oushnikbhaduri.jivanos.ui.PaperCard

@@ -45,7 +45,6 @@ import com.oushnikbhaduri.jivanos.domain.AgendaKind
 import com.oushnikbhaduri.jivanos.domain.formatDay
 import com.oushnikbhaduri.jivanos.domain.formatTime
 import com.oushnikbhaduri.jivanos.domain.inLanes
-import com.oushnikbhaduri.jivanos.domain.on
 import com.oushnikbhaduri.jivanos.domain.timeText
 import com.oushnikbhaduri.jivanos.ui.ActionIcon
 import com.oushnikbhaduri.jivanos.ui.AgendaCard
