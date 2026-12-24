@@ -334,6 +334,7 @@ class JivanAppTest {
         compose.onNodeWithText("Calendar").performClick()
         waitForText("Class")
         compose.onAllNodes(hasText("Class"))[0].performClick()
+        waitForText("Last day")
         compose.onNodeWithContentDescription("Delete").performClick()
         waitForText("Earlier days stay as they are.")
         compose.onNodeWithText("Only this one").performClick()
