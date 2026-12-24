@@ -2,10 +2,10 @@
 
 > **Document Focus:** Behaviour of Abhyasa  
 > **Authority:** [`sad.md`](../../../sad.md) Section 4  
-> **Current Version:** `v1.0.0`  
+> **Current Version:** `v1.0.1`  
 > **Last Updated:** `2026-12-24`  
 > **Associated CR:** [`CR-2026-0005`](../../changes/CR-2026-0005-v0.3-abhyasa-and-repetition.md)  
-> **Status:** `Proposed`  
+> **Status:** `Active`  
 
 Abhyasa supports habits and routines without blame.
 
@@ -34,3 +34,4 @@ Points, badges and adaptive coaching.
 | Version | Date | Author / Agent | Associated CR | Summary of Changes |
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0005 | Initial proposal. |
+| `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0005 | Marked active after authorization and implementation. |

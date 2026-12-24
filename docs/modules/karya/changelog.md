@@ -4,6 +4,11 @@ Based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (CR-2026-0005)
+
+- Repeating tasks. Finishing one occurrence opens the next
+- Skip one occurrence, or make it a task of its own
+
 ### Added (CR-2026-0004)
 
 - Planned time and date history in the task editor

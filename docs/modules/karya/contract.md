@@ -2,9 +2,9 @@
 
 > **Document Focus:** Stored data, backup format and repository interface for v0.1  
 > **Authority:** [ADR-0003](../../decisions/ADR-0003-app-stack-and-local-storage.md); [requirements](requirements.md)  
-> **Current Version:** `v1.2.0`  
+> **Current Version:** `v1.3.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0004`](../../changes/CR-2026-0004-v0.2-calendar-and-reminders.md)  
+> **Associated CR:** [`CR-2026-0005`](../../changes/CR-2026-0005-v0.3-abhyasa-and-repetition.md)  
 > **Status:** `Active`  
 
 ## 1. Stored data
@@ -58,13 +58,17 @@ Status: `Implemented`. The authoritative schema is in `app/schemas/`.
 | `setCompletedAt(id, completedAt)` | Puts back an earlier completion state, for Undo |
 | `setArchived(id, archived)` | Archives or unarchives |
 | `setDeleted(id, deleted)` | Marks as deleted or restores |
+| `finishOccurrence(task, state)` | Finishes or skips one occurrence, and returns its undo |
+| `separateOccurrence(task)` | Turns one occurrence into its own task |
+| `rollForward(today)` | Opens the latest occurrence and records passed days |
+| `observeOccurrences()` | Finished, skipped and missed days |
 | `observeDateChanges(id)` | Earlier dates of a task, newest first |
 
 `BackupRepository` has `createBackup()` and `restore(backup)`, and covers every module.
 
 ## 3. Backup format
 
-A JSON file with `format` set to `jivanos-backup`, `version` set to `2`, `exportedAt` and one list for each table. Version 1 files, which have only tasks and subtasks, still open. It includes deleted markers. The file is not encrypted.
+A JSON file with `format` set to `jivanos-backup`, `version` set to `3`, `exportedAt` and one list for each table. Files from versions 1 and 2 still open. A repeating rule is stored as one line: first day, frequency, interval, weekdays, last day and count. It includes deleted markers. The file is not encrypted.
 
 A restore is refused when the format or version is unknown, an ID repeats, a subtask has no task, a title is blank, a date is invalid, an estimate is not above zero, or the file is over 50 MB.
 
@@ -77,3 +81,4 @@ A restore is refused when the format or version is unknown, an ID repeats, a sub
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | Initial version. |
 | `v1.1.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | Marked active. Added `setCompletedAt` for Undo and the restore checks. |
 | `v1.2.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0004 | Added date history, and moved backup functions to a shared repository. |
+| `v1.3.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0005 | Added the repeating rule and occurrence history. |

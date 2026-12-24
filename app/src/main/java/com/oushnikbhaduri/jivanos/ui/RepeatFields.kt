@@ -7,10 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.oushnikbhaduri.jivanos.domain.Frequency
 import com.oushnikbhaduri.jivanos.domain.Recurrence
+import com.oushnikbhaduri.jivanos.domain.shortName
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.format.TextStyle
-import java.util.Locale
 
 private enum class RepeatChoice(val label: String) {
     NONE("Never"), DAILY("Every day"), WEEKLY("Weekly"), DAYS("Every few days"), MONTHLY("Monthly")
@@ -29,7 +28,7 @@ private val Recurrence?.choice: RepeatChoice
 fun WeekdayChips(selected: Set<DayOfWeek>, onChange: (Set<DayOfWeek>) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         DayOfWeek.entries.forEach { day ->
-            ChoiceChip(day.getDisplayName(TextStyle.SHORT, Locale.getDefault()), day in selected) {
+            ChoiceChip(day.shortName(), day in selected) {
                 onChange(if (day in selected) selected - day else selected + day)
             }
         }

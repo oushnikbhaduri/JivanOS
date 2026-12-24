@@ -2,9 +2,9 @@
 
 > **Document Focus:** Behaviour of Calendar  
 > **Authority:** [`sad.md`](../../../sad.md) Section 4  
-> **Current Version:** `v1.0.1`  
+> **Current Version:** `v1.1.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0004`](../../changes/CR-2026-0004-v0.2-calendar-and-reminders.md)  
+> **Associated CR:** [`CR-2026-0005`](../../changes/CR-2026-0005-v0.3-abhyasa-and-repetition.md)  
 > **Status:** `Active`  
 
 Calendar shows commitments and planned work in one place.
@@ -23,6 +23,8 @@ Calendar shows commitments and planned work in one place.
 - **CA-10:** A reminder shows the title only when lock-screen settings allow it. It never appears for finished or deleted items.
 - **CA-11:** Without notification permission, everything else works and the reason is explained.
 - **CA-12:** Home shows the next activity and today's agenda.
+- **CA-13:** Repeat an event with the same rules as a task. It keeps its clock time in its own time zone.
+- **CA-14:** Change or delete only one day, or this and later days. Earlier days stay unchanged.
 
 ## 2. Not included
 
@@ -36,3 +38,4 @@ Week view, drag and drop, free-slot suggestions and calendar sync.
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0004 | Initial proposal. |
 | `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0004 | Marked active after authorization and implementation. |
+| `v1.1.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0005 | Added repeating events. |

@@ -41,7 +41,7 @@ data class Recurrence(
 
     fun describe(): String {
         val names = weekdays.ifEmpty { setOf(start.dayOfWeek) }.sorted()
-            .joinToString(", ") { it.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
+            .joinToString(", ") { it.shortName() }
         val rule = when (frequency) {
             Frequency.DAILY -> if (interval == 1) "Every day" else "Every $interval days"
             Frequency.WEEKLY -> if (interval == 1) "Weekly on $names" else "Every $interval weeks on $names"
@@ -70,6 +70,8 @@ data class Recurrence(
         }.getOrNull()?.takeIf { it.interval in 1..999 && (it.count ?: 1) in 1..9999 }
     }
 }
+
+fun DayOfWeek.shortName(): String = getDisplayName(TextStyle.SHORT, Locale.getDefault())
 
 /** Weeks start on Monday. */
 fun LocalDate.monday(): LocalDate = minusDays(dayOfWeek.value - 1L)

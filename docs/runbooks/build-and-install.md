@@ -2,9 +2,9 @@
 
 > **Document Focus:** Building, testing and installing JivanOS  
 > **Authority:** [`sad.md`](../../sad.md) Section 7  
-> **Current Version:** `v1.2.0`  
+> **Current Version:** `v1.3.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0004`](../changes/CR-2026-0004-v0.2-calendar-and-reminders.md)  
+> **Associated CR:** [`CR-2026-0005`](../changes/CR-2026-0005-v0.3-abhyasa-and-repetition.md)  
 > **Status:** `Active`  
 
 ## 1. Build on a computer
@@ -45,6 +45,13 @@ The trial app installs beside the real app and keeps separate data. Each trial b
 - [ ] Restart the phone before a reminder is due. It still arrives.
 - [ ] Refuse notifications. The rest of the app still works.
 
+### Added in v0.3
+
+- [ ] Make a habit, tick it, undo it, and correct yesterday
+- [ ] Set a habit reminder a few minutes ahead and lock the phone
+- [ ] Repeat a task daily. Finish it and check that tomorrow's is ready
+- [ ] Repeat an event weekly, then delete only one day
+
 ## 4. Release signing
 
 The release workflow needs four GitHub secrets: `JIVANOS_KEYSTORE_BASE64`, `JIVANOS_KEYSTORE_PASSWORD`, `JIVANOS_KEY_ALIAS` and `JIVANOS_KEY_PASSWORD`. The owner creates the key and keeps a separate copy. Without the same key, a new version cannot install over the old one.
@@ -71,3 +78,4 @@ gh secret set JIVANOS_KEY_ALIAS --repo oushnikbhaduri/JivanOS --body jivanos
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | Initial version. |
 | `v1.1.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0003 | Added the steps for creating the signing key. |
 | `v1.2.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0004 | Added the phone test for v0.2. |
+| `v1.3.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0005 | Added the phone test for v0.3. |
