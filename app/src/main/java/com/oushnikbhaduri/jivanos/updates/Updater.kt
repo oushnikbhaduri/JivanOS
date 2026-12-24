@@ -9,6 +9,7 @@ import java.io.IOException
 import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -71,7 +72,7 @@ class Updater(
         if (work?.isActive == true) return
         lastCheck = now()
         mutableState.update { it.copy(step = UpdateStep.CHECKING, message = null) }
-        work = scope.launch(io) {
+        start {
             try {
                 val newest = source.releases().newerThan(current)
                 mutableState.update {
@@ -88,6 +89,13 @@ class Updater(
         }
     }
 
+    /** Keeps the job before it runs, so Cancel can never miss it. */
+    private fun start(block: suspend CoroutineScope.() -> Unit) {
+        val job = scope.launch(io, CoroutineStart.LAZY, block)
+        work = job
+        job.start()
+    }
+
     fun postpone() = mutableState.update { it.copy(postponed = true, message = null) }
 
     fun update() {
@@ -100,7 +108,7 @@ class Updater(
         mutableState.update {
             it.copy(step = UpdateStep.DOWNLOADING, percent = 0, needsPermission = false, message = null)
         }
-        work = scope.launch(io) {
+        start {
             val problem = try {
                 downloadAndInstall(release)
             } catch (_: IOException) {
