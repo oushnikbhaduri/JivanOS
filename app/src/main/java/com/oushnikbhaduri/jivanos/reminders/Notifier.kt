@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.SystemClock
 import com.oushnikbhaduri.jivanos.MainActivity
 import com.oushnikbhaduri.jivanos.R
 
@@ -44,6 +45,24 @@ class Notifier(private val context: Context) {
             alarms.canScheduleExactAlarms() ->
                 alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
             else -> alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)
+        }
+    }
+
+    /** Repeats while the phone is awake, which is the only time apps are used. */
+    fun setUsageChecks(active: Boolean) {
+        val intent = Intent(context, ReminderReceiver::class.java).setAction(ReminderReceiver.ACTION_USAGE)
+        // Setting it again would push the next check back each time, so an existing one is kept.
+        val existing =
+            PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
+        if (active && existing == null) {
+            val pending = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+            val quarter = AlarmManager.INTERVAL_FIFTEEN_MINUTES
+            alarms.setInexactRepeating(
+                AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + quarter, quarter, pending,
+            )
+        } else if (!active && existing != null) {
+            alarms.cancel(existing)
+            existing.cancel()
         }
     }
 

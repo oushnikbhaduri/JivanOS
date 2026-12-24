@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -16,13 +17,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -40,15 +47,16 @@ private val savedAt = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a")
 fun BackupScreen(
     state: BackupState,
     today: LocalDate,
-    onExport: (android.net.Uri) -> Unit,
+    onExport: (android.net.Uri, Boolean) -> Unit,
     onOpen: (android.net.Uri) -> Unit,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
     onClose: () -> Unit,
 ) {
+    var withUsage by rememberSaveable { mutableStateOf(true) }
     val exporter = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri -> uri?.let(onExport) }
+    ) { uri -> uri?.let { onExport(it, withUsage) } }
     val opener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let(onOpen)
     }
@@ -92,6 +100,14 @@ fun BackupScreen(
                     "The file is not encrypted. Anyone who has it can read your data, " +
                         "including items you deleted.",
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .toggleable(withUsage, role = Role.Switch) { withUsage = it }.padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Include screen time history", Modifier.weight(1f))
+                    Switch(checked = withUsage, onCheckedChange = null)
+                }
                 Button(
                     onClick = { exporter.launch("jivanos-backup-$today.json") },
                     enabled = !state.busy,

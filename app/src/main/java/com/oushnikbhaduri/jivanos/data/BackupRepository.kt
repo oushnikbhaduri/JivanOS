@@ -53,6 +53,12 @@ interface BackupDao {
     @Query("SELECT * FROM focus_events ORDER BY createdAt, id")
     suspend fun focusEvents(): List<FocusEventEntity>
 
+    @Query("SELECT * FROM daily_usage ORDER BY createdAt, id")
+    suspend fun usage(): List<DailyUsageEntity>
+
+    @Query("SELECT * FROM app_limits ORDER BY createdAt, id")
+    suspend fun limits(): List<AppLimitEntity>
+
     @Upsert suspend fun putTasks(rows: List<TaskEntity>)
     @Upsert suspend fun putSubtasks(rows: List<SubtaskEntity>)
     @Upsert suspend fun putDateChanges(rows: List<TaskDateChangeEntity>)
@@ -80,6 +86,11 @@ interface BackupDao {
     @Query("DELETE FROM projects") suspend fun clearProjects()
     @Query("DELETE FROM focus_sessions") suspend fun clearFocusSessions()
     @Query("DELETE FROM focus_events") suspend fun clearFocusEvents()
+    @Upsert suspend fun putUsage(rows: List<DailyUsageEntity>)
+    @Upsert suspend fun putLimits(rows: List<AppLimitEntity>)
+
+    @Query("DELETE FROM daily_usage") suspend fun clearUsage()
+    @Query("DELETE FROM app_limits") suspend fun clearLimits()
     @Query("DELETE FROM tasks") suspend fun clearTasks()
     @Query("DELETE FROM task_date_changes") suspend fun clearDateChanges()
     @Query("DELETE FROM events") suspend fun clearEvents()
@@ -104,6 +115,8 @@ interface BackupDao {
         projects = projects(),
         focusSessions = focusSessions(),
         focusEvents = focusEvents(),
+        dailyUsage = usage(),
+        appLimits = limits(),
     )
 
     /** Runs in one transaction: if any row fails, the existing data stays as it was. */
@@ -123,7 +136,11 @@ interface BackupDao {
         clearProjects()
         clearFocusSessions()
         clearFocusEvents()
+        clearUsage()
+        clearLimits()
         putTasks(backup.tasks)
+        putUsage(backup.dailyUsage)
+        putLimits(backup.appLimits)
         putProjects(backup.projects)
         putFocusSessions(backup.focusSessions)
         putFocusEvents(backup.focusEvents)
@@ -145,7 +162,9 @@ class BackupRepository(
     private val dao: BackupDao,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    suspend fun createBackup(): Backup = dao.snapshot(now())
+    /** Screen time can be left out, because it says a lot about a person. */
+    suspend fun createBackup(withUsage: Boolean = true): Backup =
+        dao.snapshot(now()).let { if (withUsage) it else it.copy(dailyUsage = emptyList()) }
 
     suspend fun restore(backup: Backup) = dao.replaceAll(backup)
 }

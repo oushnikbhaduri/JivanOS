@@ -64,6 +64,18 @@ class MigrationTest {
     }
 
     @Test
+    fun `focus time from version 4 survives the upgrade`() = runBlocking {
+        createOldDatabase(4, "four.db") {
+            it.execSQL(
+                "INSERT INTO focus_sessions VALUES ('f', NULL, NULL, 25, 5, 0, 600000, NULL, 0, 0, 0, 1, 2, NULL)",
+            )
+        }
+        val database = Room.databaseBuilder(context, JivanDatabase::class.java, "four.db").build()
+        assertEquals(600_000L, BackupRepository(database.backupDao()).createBackup().focusSessions.single().endedAt)
+        database.close()
+    }
+
+    @Test
     fun `tasks from version 1 survive the upgrade`() = runBlocking {
         createOldDatabase(1, "old.db") {
             it.execSQL(
