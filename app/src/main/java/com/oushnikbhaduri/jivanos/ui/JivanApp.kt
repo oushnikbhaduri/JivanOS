@@ -96,6 +96,9 @@ import com.oushnikbhaduri.jivanos.ui.tasks.TaskEditorViewModel
 import com.oushnikbhaduri.jivanos.ui.tasks.TasksViewModel
 import com.oushnikbhaduri.jivanos.ui.theme.Ivory
 import com.oushnikbhaduri.jivanos.ui.theme.Maroon
+import com.oushnikbhaduri.jivanos.ui.updates.UpdateDialog
+import com.oushnikbhaduri.jivanos.ui.updates.UpdatePanel
+import com.oushnikbhaduri.jivanos.ui.updates.openInstallSettings
 import com.oushnikbhaduri.jivanos.ui.usage.BlockingScreen
 import com.oushnikbhaduri.jivanos.ui.usage.BlockingViewModel
 import com.oushnikbhaduri.jivanos.ui.usage.UsageScreen
@@ -154,6 +157,20 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
             // Launched separately, so a newer message cannot cancel an undo in progress.
             if (result == SnackbarResult.ActionPerformed) scope.launch { message.undo?.invoke() }
         }
+    }
+
+    val update by container.updater.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(container.updater) {
+        container.updater.checkQuietly()
+        onPauseOrDispose {}
+    }
+    // Only here, so an update never interrupts writing.
+    if (update.shows && (route == Tab.HOME.route || route == "backup")) {
+        val context = LocalContext.current
+        UpdateDialog(
+            update, container.updater::update, container.updater::postpone, container.updater::cancel,
+            onAllow = { openInstallSettings(context) },
+        )
     }
 
     val openTask = { id: String -> navigation.navigate("task/$id") { launchSingleTop = true } }
@@ -547,7 +564,10 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                 }
                 val state by backup.state.collectAsStateWithLifecycle()
                 val auto by backup.autoState.collectAsStateWithLifecycle()
-                BackupScreen(state, auto, tasks.today, backup) { navigation.popBackStack("backup", inclusive = true) }
+                BackupScreen(
+                    state, auto, tasks.today, backup,
+                    updates = { UpdatePanel(update, container.updater::setAutomatic) { container.updater.check() } },
+                ) { navigation.popBackStack("backup", inclusive = true) }
             }
         }
     }

@@ -21,10 +21,14 @@ import com.oushnikbhaduri.jivanos.data.ProjectRepository
 import com.oushnikbhaduri.jivanos.data.ReflectionRepository
 import com.oushnikbhaduri.jivanos.data.TaskRepository
 import com.oushnikbhaduri.jivanos.data.UsageRepository
+import com.oushnikbhaduri.jivanos.domain.AppVersion
 import com.oushnikbhaduri.jivanos.reminders.FocusAlarms
 import com.oushnikbhaduri.jivanos.reminders.Notifier
 import com.oushnikbhaduri.jivanos.reminders.ReminderScheduler
 import com.oushnikbhaduri.jivanos.ui.Messenger
+import com.oushnikbhaduri.jivanos.updates.ApkInstaller
+import com.oushnikbhaduri.jivanos.updates.GitHubReleases
+import com.oushnikbhaduri.jivanos.updates.Updater
 import com.oushnikbhaduri.jivanos.usage.AndroidUsageSource
 import com.oushnikbhaduri.jivanos.usage.AppBlocker
 import com.oushnikbhaduri.jivanos.usage.UsageAlarms
@@ -75,18 +79,25 @@ class AppContainer(private val context: Context, val vault: PasswordVault) {
     val autoBackup = AutoBackup(context, backups, vault, notifier) { DocumentFolder(context.contentResolver, Uri.parse(it)) }
     val messenger = Messenger()
 
+    /** A trial build has another app ID, so no release can replace it. */
+    val updater = Updater(
+        context, GitHubReleases(), ApkInstaller(context),
+        installed = if (BuildConfig.DEBUG) null else AppVersion.parse(BuildConfig.VERSION_NAME), scope = scope,
+    )
+
     /** Removes every record, setting and saved password from this phone. Saved files stay. */
     suspend fun eraseEverything() = withContext(Dispatchers.IO) {
         database.clearAllTables()
         vault.set(null)
         blocker.setEnabled(false)
         autoBackup.setFolder(null)
+        updater.setAutomatic(true)
         context.contentResolver.persistedUriPermissions.forEach {
             context.contentResolver.releasePersistableUriPermission(
                 it.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
             )
         }
-        listOf("reminders", "focus", "usage", "auto-backup", "blocking").forEach { name ->
+        listOf("reminders", "focus", "usage", "auto-backup", "blocking", "updates").forEach { name ->
             context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
         }
         notifier.clear()
