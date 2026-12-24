@@ -20,7 +20,7 @@ fun formatTime(time: LocalTime): String = time.format(clock)
 
 /** The time shown beside an agenda item on one day. A part that runs past the day is written out. */
 fun AgendaItem.timeText(day: LocalDate): String = when {
-    kind == AgendaKind.DEADLINE -> "Due"
+    kind == AgendaKind.DEADLINE -> "Any time"
     allDay -> "All day"
     else -> {
         val from = if (start.toLocalDate() < day) "earlier" else formatTime(start.toLocalTime())

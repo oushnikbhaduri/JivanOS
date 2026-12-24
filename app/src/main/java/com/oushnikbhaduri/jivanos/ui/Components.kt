@@ -228,7 +228,11 @@ fun AgendaCard(item: AgendaItem, day: LocalDate, onOpen: () -> Unit, label: Stri
                     textDecoration = if (item.isDone) TextDecoration.LineThrough else null,
                 )
                 Text(
-                    listOfNotNull(item.timeText(day), item.kind.label, item.category).joinToString(" · "),
+                    listOfNotNull(
+                        item.timeText(day).takeIf { item.kind != AgendaKind.DEADLINE },
+                        item.kind.label,
+                        item.category,
+                    ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

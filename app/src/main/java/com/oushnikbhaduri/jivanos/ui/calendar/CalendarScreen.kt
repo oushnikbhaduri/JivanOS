@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -136,8 +137,14 @@ private fun DayTimeline(state: CalendarState, day: LocalDate, onOpen: (AgendaIte
     LaunchedEffect(day, state.loaded) { scroll.scrollTo(target) }
 
     Column {
-        items.filter { it.allDay }.forEach {
-            Box(Modifier.padding(bottom = 6.dp)) { AgendaCard(it, day, { onOpen(it) }) }
+        val allDay = items.filter { it.allDay }
+        if (allDay.isNotEmpty()) {
+            FlowRow(
+                modifier = Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                allDay.forEach { ChoiceChip("${it.kind.label}: ${it.title}", selected = false) { onOpen(it) } }
+            }
         }
         Column(Modifier.verticalScroll(scroll).padding(bottom = 96.dp)) {
             Box(Modifier.fillMaxWidth().height(HourHeight * 24)) {

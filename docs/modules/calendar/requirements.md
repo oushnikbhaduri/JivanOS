@@ -2,10 +2,10 @@
 
 > **Document Focus:** Behaviour of Calendar  
 > **Authority:** [`sad.md`](../../../sad.md) Section 4  
-> **Current Version:** `v1.0.0`  
+> **Current Version:** `v1.0.1`  
 > **Last Updated:** `2026-12-24`  
 > **Associated CR:** [`CR-2026-0004`](../../changes/CR-2026-0004-v0.2-calendar-and-reminders.md)  
-> **Status:** `Proposed`  
+> **Status:** `Active`  
 
 Calendar shows commitments and planned work in one place.
 
@@ -35,3 +35,4 @@ Week view, drag and drop, free-slot suggestions and calendar sync.
 | Version | Date | Author / Agent | Associated CR | Summary of Changes |
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0004 | Initial proposal. |
+| `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0004 | Marked active after authorization and implementation. |

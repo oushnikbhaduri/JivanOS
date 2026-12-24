@@ -95,9 +95,10 @@ fun HomeScreen(
             }
         }
         // Deadlines are left out, because those tasks are listed below.
-        val agenda = calendar.items.on(state.today).filter { it.kind != AgendaKind.DEADLINE && it != next }
+        val agenda = calendar.items.on(state.today)
+            .filter { it.kind != AgendaKind.DEADLINE && it != next && it.end > calendar.now }
         if (agenda.isNotEmpty()) {
-            item { SectionLabel("Today's agenda") }
+            item { SectionLabel("Later today") }
             items(agenda, key = { "${it.kind}-${it.id}" }) { AgendaCard(it, state.today, { onOpenItem(it) }) }
         }
         item { SectionLabel("Today's tasks") }

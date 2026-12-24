@@ -228,8 +228,8 @@ class JivanAppTest {
         waitForText("This time is already used")
         assertEquals(1, runBlocking { container.backups.createBackup() }.events.size)
         compose.onNodeWithText("Save anyway").performClick()
+        waitFor { runBlocking { container.backups.createBackup() }.events.size == 2 }
         waitForText("Study group")
-        assertEquals(2, runBlocking { container.backups.createBackup() }.events.size)
     }
 
     @Test
