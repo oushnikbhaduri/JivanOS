@@ -2,10 +2,10 @@
 
 > **Document Focus:** Behaviour of Sanyam  
 > **Authority:** [`sad.md`](../../../sad.md) Section 4  
-> **Current Version:** `v1.0.0`  
+> **Current Version:** `v1.0.1`  
 > **Last Updated:** `2026-12-24`  
 > **Associated CR:** [`CR-2026-0007`](../../changes/CR-2026-0007-v0.5-sanyam.md)  
-> **Status:** `Proposed`  
+> **Status:** `Active`  
 
 Sanyam shows how the phone is used and gives gentle warnings.
 
@@ -32,3 +32,4 @@ Blocking, website tracking and reading any screen content.
 | Version | Date | Author / Agent | Associated CR | Summary of Changes |
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0007 | Initial proposal. |
+| `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0007 | Marked active after authorization and implementation. |

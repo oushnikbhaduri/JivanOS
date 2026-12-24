@@ -2,9 +2,9 @@
 
 > **Document Focus:** Building, testing and installing JivanOS  
 > **Authority:** [`sad.md`](../../sad.md) Section 7  
-> **Current Version:** `v1.4.0`  
+> **Current Version:** `v1.5.0`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0006`](../changes/CR-2026-0006-v0.4-dhyana-and-projects.md)  
+> **Associated CR:** [`CR-2026-0007`](../changes/CR-2026-0007-v0.5-sanyam.md)  
 > **Status:** `Active`  
 
 ## 1. Build on a computer
@@ -58,6 +58,13 @@ The trial app installs beside the real app and keeps separate data. Each trial b
 - [ ] Start a session, close the app from recent apps and open it again
 - [ ] Turn the phone off until a session should have ended. The app asks what to do.
 
+### Added in v0.5
+
+- [ ] Open Insights, then Screen time, and allow usage access
+- [ ] Compare today's total with Digital Wellbeing
+- [ ] Set a low limit on one app and use it. A warning arrives, possibly late.
+- [ ] Turn usage access off. The rest of the app still works.
+
 ## 4. Release signing
 
 The release workflow needs four GitHub secrets: `JIVANOS_KEYSTORE_BASE64`, `JIVANOS_KEYSTORE_PASSWORD`, `JIVANOS_KEY_ALIAS` and `JIVANOS_KEY_PASSWORD`. The owner creates the key and keeps a separate copy. Without the same key, a new version cannot install over the old one.
@@ -86,3 +93,4 @@ gh secret set JIVANOS_KEY_ALIAS --repo oushnikbhaduri/JivanOS --body jivanos
 | `v1.2.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0004 | Added the phone test for v0.2. |
 | `v1.3.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0005 | Added the phone test for v0.3. |
 | `v1.4.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0006 | Added the phone test for v0.4. |
+| `v1.5.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0007 | Added the phone test for v0.5. |

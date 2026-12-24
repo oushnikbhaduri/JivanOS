@@ -4,7 +4,7 @@ An offline-first Android app for everyday life: tasks, time, habits, focus, scre
 
 I'm building it for my own daily use. The code is public so that others can see how it is made.
 
-> **Status:** v0.1 to v0.4 are built and being tested. None has been released yet.
+> **Status:** v0.1 to v0.5 are built and being tested. None has been released yet.
 
 | Home | Karya | Task |
 |---|---|---|

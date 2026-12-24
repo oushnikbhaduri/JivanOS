@@ -2,10 +2,10 @@
 
 > **Document Focus:** Usage Access and Background Checks  
 > **Authority:** [`sad.md`](../../sad.md)  
-> **Current Version:** `v1.1.0`  
+> **Current Version:** `v1.1.1`  
 > **Last Updated:** `2026-12-24`  
 > **Associated CR:** [`CR-2026-0007`](../changes/CR-2026-0007-v0.5-sanyam.md)  
-> **Status:** `Proposed`  
+> **Status:** `Accepted`  
 
 ## Context
 
@@ -33,3 +33,4 @@ No screen content is read. Warnings can be late, and Android may delay them furt
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0007 | Initial proposal. |
 | `v1.1.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0007 | Replaced WorkManager with an inexact alarm, which needs no library or network permission. |
+| `v1.1.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0007 | Accepted by the owner with the authorization of CR-2026-0007. |
