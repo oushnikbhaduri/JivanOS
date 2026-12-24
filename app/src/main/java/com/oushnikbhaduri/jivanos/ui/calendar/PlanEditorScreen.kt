@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.oushnikbhaduri.jivanos.R
+import com.oushnikbhaduri.jivanos.domain.formatDay
+import com.oushnikbhaduri.jivanos.domain.formatTime
 import com.oushnikbhaduri.jivanos.domain.timeText
 import com.oushnikbhaduri.jivanos.ui.ActionIcon
 import com.oushnikbhaduri.jivanos.ui.ChoiceChip
@@ -113,7 +115,7 @@ fun PlanEditorScreen(
             )
             if (!state.isNew) ActionIcon(R.drawable.ic_delete, "Delete", onDelete)
         }
-        PlanForm(draft, state.isBlock, today, onEdit, onReminderAdded, Modifier.weight(1f))
+        PlanForm(draft, state.isBlock, { FreeTimes(state, draft, today, onEdit) }, today, onEdit, onReminderAdded, Modifier.weight(1f))
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
             draft.problem?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
@@ -131,6 +133,7 @@ fun PlanEditorScreen(
 private fun PlanForm(
     draft: PlanDraft,
     isBlock: Boolean,
+    freeTimes: @Composable () -> Unit,
     today: LocalDate,
     onEdit: ((PlanDraft) -> PlanDraft) -> Unit,
     onReminderAdded: () -> Unit,
@@ -148,6 +151,7 @@ private fun PlanForm(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            freeTimes()
         } else {
             OutlinedTextField(
                 value = draft.title,
@@ -234,6 +238,27 @@ private fun PlanForm(
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+    }
+}
+
+@Composable
+private fun FreeTimes(
+    state: PlanState,
+    draft: PlanDraft,
+    today: LocalDate,
+    onEdit: ((PlanDraft) -> PlanDraft) -> Unit,
+) {
+    val note = state.slotNote ?: return
+    SectionLabel("Suggestions")
+    Text(note, style = MaterialTheme.typography.bodyMedium)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        state.slots.forEach { slot ->
+            val day = formatDay(slot.start.toLocalDate(), today).replaceFirstChar(Char::uppercase)
+            val times = "${formatTime(slot.start.toLocalTime())} to ${formatTime(slot.end.toLocalTime())}"
+            ChoiceChip("$day, $times", draft.start == slot.start && draft.end == slot.end) {
+                onEdit { it.copy(start = slot.start, end = slot.end) }
+            }
         }
     }
 }

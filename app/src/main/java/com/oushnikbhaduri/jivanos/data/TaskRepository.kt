@@ -8,9 +8,11 @@ import com.oushnikbhaduri.jivanos.domain.TaskDateChange
 import com.oushnikbhaduri.jivanos.domain.TaskOccurrence
 import com.oushnikbhaduri.jivanos.domain.advanced
 import com.oushnikbhaduri.jivanos.domain.rolledTo
+import com.oushnikbhaduri.jivanos.domain.wouldLoop
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -18,9 +20,34 @@ class TaskRepository(
     private val dao: TaskDao,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    fun observeTasks(): Flow<List<Task>> = dao.observeTasks().map { rows -> rows.map { it.toTask() } }
+    fun observeTasks(): Flow<List<Task>> = combine(dao.observeTasks(), dao.observeLinks()) { rows, links ->
+        val tasks = rows.map { it.toTask() }
+        val open = tasks.filter { !it.isDone && it.archivedAt == null }.associateBy { it.id }
+        val waits = links.groupBy({ it.taskId }, { it.dependsOnId })
+        tasks.map { task ->
+            val others = waits[task.id] ?: return@map task
+            task.copy(waitsFor = others.toSet(), waitingFor = others.mapNotNull { open[it]?.title }.sorted())
+        }
+    }
 
-    suspend fun find(id: String): Task? = dao.find(id)?.takeIf { it.task.deletedAt == null }?.toTask()
+    suspend fun find(id: String): Task? = dao.find(id)?.takeIf { it.task.deletedAt == null }?.toTask()?.let { task ->
+        task.copy(waitsFor = dao.observeLinks().first().filter { it.taskId == id }.map { it.dependsOnId }.toSet())
+    }
+
+    /** Sets what a task waits for. Returns false if a link was left out because it would make a circle. */
+    suspend fun setWaitsFor(taskId: String, wanted: Set<String>): Boolean {
+        val time = now()
+        val stored = dao.observeLinks().first()
+        val waits = stored.groupBy({ it.taskId }, { it.dependsOnId }).mapValues { it.value.toSet() } - taskId
+        val allowed = wanted.filterNot { wouldLoop(waits, taskId, it) }.toSet()
+        val own = stored.filter { it.taskId == taskId }
+        val removed = own.filter { it.dependsOnId !in allowed }.map { it.copy(updatedAt = time, deletedAt = time) }
+        val added = (allowed - own.map { it.dependsOnId }.toSet()).map {
+            TaskLinkEntity(UUID.randomUUID().toString(), taskId, it, time, time, null)
+        }
+        dao.upsertLinks(removed + added)
+        return allowed == wanted
+    }
 
     suspend fun capture(title: String, dueDate: LocalDate? = null, projectId: String? = null): Task {
         val task = Task(

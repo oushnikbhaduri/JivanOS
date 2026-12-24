@@ -5,10 +5,12 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -17,6 +19,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.oushnikbhaduri.jivanos.JivanApplication
 import com.oushnikbhaduri.jivanos.MainActivity
@@ -40,6 +44,7 @@ import com.oushnikbhaduri.jivanos.ui.backup.BackupViewModel
 import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -283,6 +288,86 @@ class JivanAppTest {
         compose.onNodeWithText("Week").performClick()
         waitForText("Statistics lab")
         screenshot("25-week")
+    }
+
+    @Test
+    fun `planned time is moved by dragging and undone`() {
+        addSampleTasks()
+        addSampleEvents()
+        compose.onNodeWithText("Calendar").performClick()
+        compose.onNodeWithText("Day").performClick()
+        val block = hasContentDescription("Planned task: Finish statistics", substring = true)
+        waitFor { compose.onAllNodes(block).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(block).performScrollTo()
+        fun start() = runBlocking { container.calendar.findBlock("b")!!.startAt }
+        val before = start()
+        compose.onNode(block).performTouchInput {
+            down(center)
+            advanceEventTime(1_000)
+            moveBy(Offset(0f, 64.dp.toPx() / 2))
+            moveBy(Offset(0f, 64.dp.toPx() / 2))
+            up()
+        }
+        waitForText("Planned for 1:00 PM to 2:00 PM")
+        assertEquals(60 * 60_000L, start() - before)
+        compose.onNodeWithText("Undo").performClick()
+        waitFor { start() == before }
+    }
+
+    @Test
+    fun `a suggestion is used only after a tap`() {
+        addSampleTasks()
+        val task = "Finish statistics problem set"
+        val due = today.plusDays(9)
+        runBlocking { container.tasks.save(container.tasks.find(task)!!.copy(dueDate = due, startDate = today.plusDays(1))) }
+        compose.onNodeWithText("Karya").performClick()
+        compose.onNodeWithText("Upcoming").performClick()
+        waitForText(task)
+        compose.onNodeWithText(task).performClick()
+        waitForText("Estimate in minutes")
+        compose.onNodeWithText("Plan time").performScrollTo().performClick()
+        waitForText("Suggestions")
+        assertEquals(0, runBlocking { container.calendar.observeBlocks().first() }.size)
+        screenshot("26-suggestions")
+        val slot = compose.onAllNodes(hasText("9:00 AM to 10:00 AM", substring = true) and hasClickAction())
+        slot[1].performClick()
+        compose.onNodeWithText("Save").performClick()
+        waitFor { runBlocking { container.calendar.observeBlocks().first() }.size == 1 }
+    }
+
+    @Test
+    fun `a day becomes a template that shows conflicts`() {
+        addSampleTasks()
+        addSampleEvents()
+        compose.onNodeWithText("Calendar").performClick()
+        compose.onNodeWithContentDescription("Working hours and templates").performClick()
+        compose.onNodeWithText("New template from the calendar").performClick()
+        compose.onNodeWithText("Template name").performTextInput("College day")
+        compose.onNodeWithText("Save template").performScrollTo().performClick()
+        waitForText("Day · 4 items")
+        compose.onNodeWithText("Use template").performClick()
+        waitForText("Overlaps Mathematics class")
+        screenshot("27-template")
+        compose.onNodeWithText("Add all 4").performScrollTo().performClick()
+        waitForText("4 events added")
+        compose.onNodeWithText("Undo").performClick()
+        waitFor { runBlocking { container.calendar.observeEvents().first() }.size == 4 }
+        compose.onNodeWithText("Working hours").performScrollTo()
+        screenshot("28-hours")
+    }
+
+    @Test
+    fun `a task waits for another one`() {
+        addSampleTasks()
+        waitForText("Review lecture notes")
+        compose.onNodeWithText("Review lecture notes").performClick()
+        waitForText("Estimate in minutes")
+        compose.onNodeWithText("Choose a task to finish first").performScrollTo().performClick()
+        compose.onNodeWithText("Find a task").performTextInput("library")
+        compose.onNodeWithText("Return library books").performScrollTo().performClick()
+        screenshot("29-waits")
+        compose.onNodeWithText("Save").performClick()
+        waitForText("Waiting for Return library books")
     }
 
     @Test

@@ -92,6 +92,12 @@ interface CalendarDao {
     suspend fun upsertEvent(event: EventEntity)
 
     @Upsert
+    suspend fun upsertEvents(events: List<EventEntity>)
+
+    @Query("UPDATE events SET deletedAt = :now, updatedAt = :now WHERE id IN (:ids)")
+    suspend fun deleteEvents(ids: List<String>, now: Long)
+
+    @Upsert
     suspend fun upsertBlock(block: TimeBlockEntity)
 
     @Upsert

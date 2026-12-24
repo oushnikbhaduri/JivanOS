@@ -40,6 +40,7 @@ data class TaskDraft(
     val reminderTime: LocalTime? = null,
     val recurrence: Recurrence? = null,
     val projectId: String? = null,
+    val waitsFor: Set<String> = emptySet(),
 ) : Serializable {
     val problem: String?
         get() = when {
@@ -105,6 +106,7 @@ fun Task.toDraft(reminderTime: LocalTime? = null) = TaskDraft(
     reminderTime = reminderTime,
     recurrence = recurrence,
     projectId = projectId,
+    waitsFor = waitsFor,
 )
 
 data class EditorState(
@@ -161,7 +163,8 @@ class TaskEditorViewModel(
             repository.save(draft.applyTo(task))
             val reminder = draft.reminderTime?.takeIf { draft.dueDate != null }
             calendar.saveTaskReminder(taskId, reminder?.let { it.toSecondOfDay() / 60 })
-            messenger.show("Task saved")
+            val linked = repository.setWaitsFor(taskId, draft.waitsFor)
+            messenger.show(if (linked) "Task saved" else "Task saved. A circular link was left out.")
             onSaved()
         }
     }

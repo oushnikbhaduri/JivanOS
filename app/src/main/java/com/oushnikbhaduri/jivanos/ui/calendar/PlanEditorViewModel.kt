@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.oushnikbhaduri.jivanos.data.CalendarRepository
+import com.oushnikbhaduri.jivanos.data.PlanningRepository
 import com.oushnikbhaduri.jivanos.data.TaskRepository
 import com.oushnikbhaduri.jivanos.domain.Agenda
 import com.oushnikbhaduri.jivanos.domain.AgendaItem
@@ -11,7 +12,11 @@ import com.oushnikbhaduri.jivanos.domain.CalendarEvent
 import com.oushnikbhaduri.jivanos.domain.Recurrence
 import com.oushnikbhaduri.jivanos.domain.ReminderOwner
 import com.oushnikbhaduri.jivanos.domain.ReminderTime
+import com.oushnikbhaduri.jivanos.domain.Slot
+import com.oushnikbhaduri.jivanos.domain.Task
 import com.oushnikbhaduri.jivanos.domain.TimeBlock
+import com.oushnikbhaduri.jivanos.domain.formatMinutes
+import com.oushnikbhaduri.jivanos.domain.freeSlots
 import com.oushnikbhaduri.jivanos.domain.occurrencesAround
 import com.oushnikbhaduri.jivanos.domain.overlapping
 import com.oushnikbhaduri.jivanos.domain.toLocal
@@ -87,6 +92,9 @@ data class PlanState(
     val conflicts: List<AgendaItem> = emptyList(),
     /** Set while asking whether to change one day or the rest of the series too. */
     val question: SeriesQuestion? = null,
+    /** Free times for a task. Nothing changes until one is tapped and saved. */
+    val slots: List<Slot> = emptyList(),
+    val slotNote: String? = null,
 ) {
     val hasChanges: Boolean get() = draft != original
 }
@@ -95,6 +103,7 @@ class PlanEditorViewModel(
     private val target: PlanTarget,
     private val calendar: CalendarRepository,
     private val tasks: TaskRepository,
+    private val planning: PlanningRepository,
     private val messenger: Messenger,
     /** Keeps the form when Android closes the app in the background. */
     private val saved: SavedStateHandle,
@@ -128,6 +137,7 @@ class PlanEditorViewModel(
             val start = suggestedStart(day)
             val length = (task.estimateMinutes ?: 60).toLong()
             PlanState(PlanDraft(task.title, start = start, end = start.plusMinutes(length)), isBlock = true)
+                .withSlots(task, length.toInt())
         }
         is PlanTarget.Event -> calendar.findEvent(target.id)?.let { event ->
             id = event.id
@@ -172,8 +182,25 @@ class PlanEditorViewModel(
                 ),
                 isBlock = true,
                 isNew = false,
-            )
+            ).withSlots(task, Duration.ofMillis(block.endAt - block.startAt).toMinutes().toInt())
         }
+    }
+
+    private suspend fun PlanState.withSlots(task: Task, minutes: Int): PlanState {
+        val today = now().toLocalDate()
+        val due = task.dueDate?.takeIf { it >= today }
+        val from = task.startDate?.takeIf { it > today }?.atStartOfDay() ?: now()
+        // Without a deadline ahead, two weeks is as far as a suggestion helps.
+        val lastDay = due ?: from.toLocalDate().plusDays(13)
+        val slots = currentAgenda().freeSlots(planning.observeWorkDays().first(), minutes, from, lastDay, exceptId = id)
+        val length = formatMinutes(minutes)
+        val note = when {
+            slots.isEmpty() && due != null -> "No free $length in your working hours before the deadline."
+            slots.isEmpty() -> "No free $length in your working hours in the next two weeks."
+            task.dueDate != null && due == null -> "The deadline has passed. Free $length in your working hours:"
+            else -> "Free $length in your working hours. Tap one to use it."
+        }
+        return copy(slots = slots, slotNote = note)
     }
 
     /** The next full hour today, or 9 o'clock on another day. */
