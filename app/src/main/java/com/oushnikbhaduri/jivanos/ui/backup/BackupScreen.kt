@@ -50,7 +50,7 @@ import java.time.format.DateTimeFormatter
 private val savedAt = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a")
 private fun Long.asText() = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).format(savedAt)
 
-private enum class Dialog { PASSWORD, ERASE }
+private enum class Form { PASSWORD, ERASE }
 
 @Composable
 fun BackupScreen(
@@ -60,7 +60,7 @@ fun BackupScreen(
     actions: BackupViewModel,
     onClose: () -> Unit,
 ) {
-    var dialog by rememberSaveable { mutableStateOf<Dialog?>(null) }
+    var form by rememberSaveable { mutableStateOf<Form?>(null) }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri?.let(actions::export)
     }
@@ -69,18 +69,6 @@ fun BackupScreen(
         uri?.let(actions::setAutoFolder)
     }
 
-    when (dialog) {
-        Dialog.PASSWORD -> NewPasswordDialog({ dialog = null }) {
-            actions.setPassword(it)
-            dialog = null
-        }
-        Dialog.ERASE -> EraseDialog({ dialog = null }) {
-            actions.eraseEverything()
-            dialog = null
-        }
-        null -> Unit
-    }
-    if (state.needsPassword) UnlockDialog(actions::cancelRestore, actions::unlock)
     state.pending?.let { backup ->
         AlertDialog(
             onDismissRequest = actions::cancelRestore,
@@ -98,24 +86,31 @@ fun BackupScreen(
 
     Column {
         EditorHeader("Backup and data", onClose)
+        // Stays in view while the page scrolls.
+        val note = if (state.busy) "Working. This can take a few seconds." else state.message
+        note?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            state.message?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
-            if (state.busy) Text("Working. This can take a few seconds.")
-
             Panel("Backup password") {
                 Text(if (state.hasPassword) "A password is set. New backups are encrypted with it." else "Backups are encrypted with a password you choose.")
                 Text("If you forget it, nobody can open the backup, not even the maker of this app. Write it down somewhere safe.")
-                OutlinedButton(onClick = { dialog = Dialog.PASSWORD }, enabled = !state.busy) {
-                    Text(if (state.hasPassword) "Change password" else "Set password")
+                if (form == Form.PASSWORD) {
+                    NewPassword({ form = null }) {
+                        actions.setPassword(it)
+                        form = null
+                    }
+                } else {
+                    OutlinedButton(onClick = { form = Form.PASSWORD }, enabled = !state.busy) {
+                        Text(if (state.hasPassword) "Change password" else "Set password")
+                    }
                 }
                 if (state.hasPassword) Text("Older backups keep the password they were made with.")
             }
@@ -163,10 +158,18 @@ fun BackupScreen(
                     onClick = { opener.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
                     enabled = !state.busy,
                 ) { Text("Choose a file") }
+                if (state.needsPassword) Unlock(actions::cancelRestore, actions::unlock)
             }
             Panel("Delete all data") {
                 Text("Removes everything from this phone, including items you deleted earlier. Save a backup first if you may want it back.")
-                OutlinedButton(onClick = { dialog = Dialog.ERASE }, enabled = !state.busy) { Text("Delete all data") }
+                if (form == Form.ERASE) {
+                    Erase({ form = null }) {
+                        actions.eraseEverything()
+                        form = null
+                    }
+                } else {
+                    OutlinedButton(onClick = { form = Form.ERASE }, enabled = !state.busy) { Text("Delete everything") }
+                }
             }
             Text(
                 "JivanOS ${BuildConfig.VERSION_NAME}",
@@ -197,61 +200,42 @@ private fun PasswordInput(label: String, value: String, onChange: (String) -> Un
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
 )
 
+@Composable
+private fun FormButtons(action: String, enabled: Boolean, onAction: () -> Unit, onCancel: () -> Unit) =
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = onAction, enabled = enabled) { Text(action) }
+        TextButton(onClick = onCancel) { Text("Cancel") }
+    }
+
 // Passwords use plain remember, so Android never writes them to its saved screen state.
 @Composable
-private fun NewPasswordDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
+private fun NewPassword(onCancel: () -> Unit, onSave: (String) -> Unit) {
     var password by remember { mutableStateOf("") }
     var again by remember { mutableStateOf("") }
+    PasswordInput("New password", password) { password = it }
+    PasswordInput("New password again", again) { again = it }
     val problem = when {
         password.isEmpty() -> null
         password.length < 8 -> "Use at least 8 characters."
         again.isNotEmpty() && again != password -> "The two passwords differ."
         else -> null
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Backup password") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("A forgotten password cannot be recovered.")
-                PasswordInput("Password", password) { password = it }
-                PasswordInput("Password again", again) { again = it }
-                problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(password) }, enabled = password.length >= 8 && again == password) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+    problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    FormButtons("Save password", password.length >= 8 && again == password, { onSave(password) }, onCancel)
 }
 
 @Composable
-private fun UnlockDialog(onDismiss: () -> Unit, onUnlock: (String) -> Unit) {
+private fun Unlock(onCancel: () -> Unit, onUnlock: (String) -> Unit) {
     var password by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Password for this backup") },
-        text = { PasswordInput("Password", password) { password = it } },
-        confirmButton = { TextButton(onClick = { onUnlock(password) }, enabled = password.isNotEmpty()) { Text("Open") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+    Text("This backup needs the password it was made with.")
+    PasswordInput("Password for this backup", password) { password = it }
+    FormButtons("Open", password.isNotEmpty(), { onUnlock(password) }, onCancel)
 }
 
 @Composable
-private fun EraseDialog(onDismiss: () -> Unit, onErase: () -> Unit) {
+private fun Erase(onCancel: () -> Unit, onErase: () -> Unit) {
     var typed by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Delete all data?") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("This cannot be undone. Backup files you saved elsewhere are not deleted.")
-                Text("Type DELETE to continue.")
-                OutlinedTextField(value = typed, onValueChange = { typed = it }, label = { Text("Type DELETE") }, singleLine = true)
-            }
-        },
-        confirmButton = { TextButton(onClick = onErase, enabled = typed.trim() == "DELETE") { Text("Delete everything") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Keep my data") } },
-    )
+    Text("This cannot be undone. Backup files you saved elsewhere are not deleted.")
+    OutlinedTextField(typed, { typed = it }, label = { Text("Type DELETE to continue") }, singleLine = true)
+    FormButtons("Delete everything now", typed.trim() == "DELETE", onErase, onCancel)
 }

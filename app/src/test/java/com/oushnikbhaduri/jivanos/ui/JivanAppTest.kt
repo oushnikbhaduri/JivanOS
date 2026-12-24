@@ -9,7 +9,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -216,10 +215,16 @@ class JivanAppTest {
         compose.onNodeWithContentDescription("Backup and data").performClick()
         waitForText("Backup password")
         screenshot("4-backup")
-        compose.onAllNodes(hasText("Delete all data"))[1].performScrollTo().performClick()
-        compose.onNodeWithText("Delete everything").assertIsNotEnabled()
-        compose.onNode(hasText("Type DELETE") and hasSetTextAction()).performTextInput("DELETE")
-        compose.onNodeWithText("Delete everything").performClick()
+        compose.onNodeWithText("Set password").performClick()
+        compose.onNodeWithText("New password").performTextInput("correct horse")
+        compose.onNodeWithText("New password again").performTextInput("correct house")
+        waitForText("The two passwords differ.")
+        compose.onNodeWithText("Save password").assertIsNotEnabled()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("Delete everything").performScrollTo().performClick()
+        compose.onNodeWithText("Delete everything now").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Type DELETE to continue").performTextInput("DELETE")
+        compose.onNodeWithText("Delete everything now").performScrollTo().performClick()
         waitForText("Everything was deleted")
         val left = runBlocking { container.backups.createBackup() }
         assertEquals(left.copy(tasks = emptyList(), subtasks = emptyList(), habits = emptyList()), left)
@@ -241,7 +246,7 @@ class JivanAppTest {
         addSampleTasks()
         addSampleEvents()
         addSampleHabits()
-        waitForText("Return library books")
+        waitForText("Make today intentional")
         checkSpokenNames("Home")
         screenshot("5-small-large-text")
         compose.onNodeWithText("Karya").performClick()
@@ -257,8 +262,8 @@ class JivanAppTest {
         checkSpokenNames("Insights")
         screenshot("24-insights-large")
         val places = listOf("Goals" to "New goal", "Backup and data" to null)
+        compose.onNodeWithText("Home").performClick()
         for ((button, inside) in places) {
-            compose.onNodeWithText("Home").performClick()
             compose.onNodeWithContentDescription(button).performClick()
             checkSpokenNames(button)
             if (inside != null) {
