@@ -2,9 +2,9 @@
 
 > **Document Focus:** How documents and changes are proposed, approved, recorded and closed  
 > **Authority:** [`sad.md`](../../sad.md); [ADR-0001](../decisions/ADR-0001-documentation-and-change-control.md)  
-> **Current Version:** `v1.0.0`  
+> **Current Version:** `v1.0.1`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0001`](../changes/CR-2026-0001-adopt-governance.md)  
+> **Associated CR:** [`CR-2026-0002`](../changes/CR-2026-0002-v0.1-foundation-and-karya.md)  
 > **Status:** `Proposed`  
 
 This policy adapts the owner's existing governance model for a small, public, single-owner Android project. It keeps the same authorization gate, records and versioning rules.
@@ -87,7 +87,7 @@ A CR gives a reason for every area marked `None`.
 | Links, CR index, attribution and document versions | `tools/verify_documentation.py` | Automated |
 | The same check before each commit | `tools/git-hooks/pre-commit` | Automated after setup |
 | The same check on pull requests | GitHub Actions | Automated |
-| App build, lint and tests | GitHub Actions | Planned in CR-2026-0002 |
+| App build, lint and tests | GitHub Actions | Automated |
 | Authorization gate | Recorded in the CR | Human |
 | Review and acceptance | Pull request | Human |
 
@@ -104,3 +104,4 @@ Use a governance CR. No person or agent may create a private shortcut around it.
 | Version | Date | Author / Agent | Associated CR | Summary of Changes |
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0001 | Initial version. |
+| `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | App build checks are now automated. |

@@ -4,12 +4,18 @@ An offline-first Android app for everyday life: tasks, time, habits, focus, scre
 
 I'm building it for my own daily use. The code is public so that others can see how it is made.
 
-> **Status:** planning v0.1. There is no installable app yet.
+> **Status:** v0.1 is built and being tested. It has not been released yet.
+
+| Home | Karya | Task |
+|---|---|---|
+| ![Home screen with today's tasks](docs/screenshots/home.png) | ![Karya task lists](docs/screenshots/karya.png) | ![Task editor](docs/screenshots/task.png) |
+
+*Pictures come from automated tests and show invented tasks.*
 
 ## Principles
 
 - Works fully offline, with no account
-- Personal data stays on the phone
+- Personal data stays on the phone, and the app has no internet permission
 - Calm and supportive, without guilt or pressure
 - Each version adds one module that is useful every day
 
@@ -31,7 +37,10 @@ See the [full roadmap](docs/development/development-lifecycle.md).
 
 JivanOS is a native Kotlin app developed with AI assistance under written governance. Each change has an approved record, tests and a walkthrough.
 
+**Technology:** Jetpack Compose, Material 3, Room, Kotlin coroutines and GitHub Actions
+
 - [Architecture](sad.md)
+- [Build and install](docs/runbooks/build-and-install.md)
 - [Decisions](docs/decisions/INDEX.md)
 - [Change Records](docs/changes/INDEX.md)
 - [Instructions for AI agents](AGENTS.md)

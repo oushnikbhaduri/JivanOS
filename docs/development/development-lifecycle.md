@@ -2,9 +2,9 @@
 
 > **Document Focus:** Version order, scope and exit tests  
 > **Authority:** [`sad.md`](../../sad.md) Section 4  
-> **Current Version:** `v1.0.0`  
+> **Current Version:** `v1.0.1`  
 > **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0001`](../changes/CR-2026-0001-adopt-governance.md)  
+> **Associated CR:** [`CR-2026-0002`](../changes/CR-2026-0002-v0.1-foundation-and-karya.md)  
 > **Status:** `Proposed`  
 
 JivanOS grows one useful module at a time. A version is finished when its exit test passes on the owner's phone, not when a date arrives.
@@ -40,7 +40,7 @@ JivanOS grows one useful module at a time. A version is finished when its exit t
 
 ## 4. Current state
 
-Governance is being adopted. v0.1 is proposed in [CR-2026-0002](../changes/CR-2026-0002-v0.1-foundation-and-karya.md) and awaits authorization.
+v0.1 is implemented under [CR-2026-0002](../changes/CR-2026-0002-v0.1-foundation-and-karya.md) and awaits the owner's phone test and review.
 
 ---
 
@@ -49,3 +49,4 @@ Governance is being adopted. v0.1 is proposed in [CR-2026-0002](../changes/CR-20
 | Version | Date | Author / Agent | Associated CR | Summary of Changes |
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0001 | Initial version. |
+| `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | Updated the current state for v0.1. |

@@ -206,12 +206,12 @@ private fun TabBar(route: String?, onSelect: (Tab) -> Unit) {
     }
 }
 
-/** Five names share one row, so their growth is limited to keep every name whole. */
+/** Five names share one row, so they keep one size and every name stays whole. */
 @Composable
 private fun TabLabel(text: String) {
     val density = LocalDensity.current
     CompositionLocalProvider(
-        LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.15f)),
+        LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1f)),
     ) { Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 

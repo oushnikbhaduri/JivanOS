@@ -51,7 +51,7 @@ python3 tools/verify_documentation.py
 ./gradlew testDebugUnitTest lintDebug assembleDebug
 ```
 
-The Gradle command applies once the app project is merged. Report exact commands and results, including failures and checks that could not run.
+GitHub Actions runs both on every pull request. Report exact commands and results, including failures and checks that could not run.
 
 ## 7. Documentation
 

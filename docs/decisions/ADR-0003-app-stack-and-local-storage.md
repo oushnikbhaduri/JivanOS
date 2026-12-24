@@ -2,10 +2,10 @@
 
 > **Document Focus:** App Stack and Local Storage  
 > **Authority:** [`sad.md`](../../sad.md)  
-> **Current Version:** `v1.0.0`  
+> **Current Version:** `v1.0.1`  
 > **Last Updated:** `2026-12-24`  
 > **Associated CR:** [`CR-2026-0002`](../changes/CR-2026-0002-v0.1-foundation-and-karya.md)  
-> **Status:** `Proposed`  
+> **Status:** `Accepted`  
 
 ## Context
 
@@ -41,3 +41,4 @@ The stack is conventional and testable. Until v1.0, anyone who obtains an export
 | Version | Date | Author / Agent | Associated CR | Summary of Changes |
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | Initial version. |
+| `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0002 | Accepted by the owner with the authorization of CR-2026-0002. |
