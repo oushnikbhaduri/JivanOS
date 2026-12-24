@@ -283,7 +283,7 @@ private fun LinkPicker(goal: Goal, sources: GoalSources, actions: GoalsViewModel
 @Composable
 fun GoalEditorScreen(goal: Goal?, today: LocalDate, onSave: (Goal) -> Unit, onClose: () -> Unit) {
     val original = remember { goal ?: Goal(UUID.randomUUID().toString(), "") }
-    var draft by remember { mutableStateOf(original) }
+    var draft by rememberSaveable { mutableStateOf(original) }
     var newMilestone by rememberSaveable { mutableStateOf("") }
     var askToDiscard by rememberSaveable { mutableStateOf(false) }
     val changed = draft != original || newMilestone.isNotBlank()

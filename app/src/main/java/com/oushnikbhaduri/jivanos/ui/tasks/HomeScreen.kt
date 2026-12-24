@@ -78,7 +78,7 @@ fun HomeScreen(
                 IconButton(onClick = onOpenData) {
                     Icon(
                         painterResource(R.drawable.ic_data),
-                        contentDescription = "Backup and restore",
+                        contentDescription = "Backup and data",
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 }

@@ -1,5 +1,6 @@
 package com.oushnikbhaduri.jivanos.domain
 
+import java.io.Serializable
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -16,7 +17,7 @@ data class Recurrence(
     val weekdays: Set<DayOfWeek> = emptySet(),
     val until: LocalDate? = null,
     val count: Int? = null,
-) {
+) : Serializable {
     /** Every day of the rule in order. Endless unless [until] or [count] is set. */
     fun days(): Sequence<LocalDate> {
         val all = when (frequency) {

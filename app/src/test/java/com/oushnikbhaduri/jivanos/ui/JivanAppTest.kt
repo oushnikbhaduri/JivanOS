@@ -5,8 +5,11 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -18,7 +21,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.oushnikbhaduri.jivanos.JivanApplication
 import com.oushnikbhaduri.jivanos.MainActivity
-import com.oushnikbhaduri.jivanos.data.BackupCodec
+import com.oushnikbhaduri.jivanos.backup.AutoBackup
+import com.oushnikbhaduri.jivanos.backup.MemoryVault
 import com.oushnikbhaduri.jivanos.data.DailyUsageEntity
 import com.oushnikbhaduri.jivanos.domain.AppLimit
 import com.oushnikbhaduri.jivanos.domain.CalendarEvent
@@ -167,29 +171,113 @@ class JivanAppTest {
     }
 
     @Test
-    fun `a backup file is saved, checked and restored`() {
+    fun `an encrypted backup is saved checked and restored`() {
         runBlocking { container.tasks.capture("Precious", today) }
-        val files = compose.activity.contentResolver
-        val viewModel = BackupViewModel(container.backups, container.messenger, files)
+        val vault = MemoryVault()
+        fun screen() = BackupViewModel(
+            container.backups, container.messenger, compose.activity.contentResolver, vault,
+            AutoBackup(compose.activity, container.backups, vault, container.notifier) { error("No folder") }, {},
+        )
+        val first = screen()
         val file = File(compose.activity.cacheDir, "backup.json").apply { writeText("old text ".repeat(1_000)) }
         val uri = Uri.fromFile(file)
 
-        compose.runOnUiThread { viewModel.export(uri, true) }
-        waitFor { viewModel.state.value.message != null }
-        assertEquals("Backup saved and checked: 1 task, 0 events and 0 habits.", viewModel.state.value.message)
-        assertEquals("Precious", BackupCodec.decode(file.readText()).tasks.single().title)
+        compose.runOnUiThread { first.export(uri) }
+        waitFor { first.state.value.message == "Set a backup password first." }
+        compose.runOnUiThread { first.setPassword("correct horse") }
+        waitFor { first.state.value.hasPassword && !first.state.value.busy }
+        compose.runOnUiThread { first.export(uri) }
+        waitFor { first.state.value.message?.startsWith("Backup saved and checked: 1 task") == true }
+        assertEquals(false, "Precious" in file.readText())
 
+        // As on another phone, where the password is not known yet.
+        vault.set(null)
+        val second = screen()
         runBlocking { container.backups.createBackup().tasks.forEach { container.tasks.setDeleted(it.id, true) } }
-        compose.runOnUiThread { viewModel.open(uri) }
-        waitFor { viewModel.state.value.pending != null }
-        compose.runOnUiThread { viewModel.confirmRestore() }
-        waitFor { viewModel.state.value.message != null }
+        compose.runOnUiThread { second.open(uri) }
+        waitFor { second.state.value.needsPassword }
+        compose.runOnUiThread { second.unlock("wrong password") }
+        waitFor { second.state.value.message?.contains("password is wrong") == true }
+        compose.runOnUiThread { second.unlock("correct horse") }
+        waitFor { second.state.value.pending != null }
+        compose.runOnUiThread { second.confirmRestore() }
         waitForText("Precious")
 
         file.writeText("not a backup")
-        compose.runOnUiThread { viewModel.open(uri) }
-        waitFor { viewModel.state.value.message?.contains("not a readable") == true }
+        compose.runOnUiThread { second.open(uri) }
+        waitFor { second.state.value.message?.contains("not a readable") == true }
         assertNotNull(runBlocking { container.backups.createBackup() }.tasks.single { it.title == "Precious" })
+    }
+
+    @Test
+    fun `deleting everything needs the typed word and leaves nothing`() {
+        addSampleTasks()
+        addSampleHabits()
+        compose.onNodeWithContentDescription("Backup and data").performClick()
+        waitForText("Backup password")
+        screenshot("4-backup")
+        compose.onAllNodes(hasText("Delete all data"))[1].performScrollTo().performClick()
+        compose.onNodeWithText("Delete everything").assertIsNotEnabled()
+        compose.onNode(hasText("Type DELETE") and hasSetTextAction()).performTextInput("DELETE")
+        compose.onNodeWithText("Delete everything").performClick()
+        waitForText("Everything was deleted")
+        val left = runBlocking { container.backups.createBackup() }
+        assertEquals(left.copy(tasks = emptyList(), subtasks = emptyList(), habits = emptyList()), left)
+        assertEquals(0, left.habitEntries.size + left.habitSchedules.size + left.routines.size)
+    }
+
+    private fun checkSpokenNames(screen: String) {
+        compose.waitForIdle()
+        compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().forEach { node ->
+            val named = listOf(SemanticsProperties.Text, SemanticsProperties.ContentDescription, SemanticsProperties.EditableText)
+                .any { it in node.config }
+            assertTrue("$screen has a control without a name: ${node.config}", named)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi", fontScale = 2f)
+    fun `every main screen works at the smallest size with the largest text`() {
+        addSampleTasks()
+        addSampleEvents()
+        addSampleHabits()
+        waitForText("Return library books")
+        checkSpokenNames("Home")
+        screenshot("5-small-large-text")
+        compose.onNodeWithText("Karya").performClick()
+        checkSpokenNames("Karya")
+        compose.onNodeWithText("Calendar").performClick()
+        for (mode in listOf("Day", "Week", "Month", "Agenda")) {
+            compose.onNodeWithText(mode).performClick()
+            checkSpokenNames(mode)
+        }
+        compose.onNodeWithText("Habits").performClick()
+        checkSpokenNames("Habits")
+        compose.onNodeWithText("Insights").performClick()
+        checkSpokenNames("Insights")
+        screenshot("24-insights-large")
+        val places = listOf("Goals" to "New goal", "Backup and data" to null)
+        for ((button, inside) in places) {
+            compose.onNodeWithText("Home").performClick()
+            compose.onNodeWithContentDescription(button).performClick()
+            checkSpokenNames(button)
+            if (inside != null) {
+                compose.onNodeWithContentDescription(inside).performClick()
+                checkSpokenNames(inside)
+                compose.onNodeWithContentDescription("Back").performClick()
+            }
+            compose.onNodeWithContentDescription("Back").performClick()
+        }
+    }
+
+    @Test
+    fun `week view for review`() {
+        addSampleTasks()
+        addSampleEvents()
+        compose.onNodeWithText("Calendar").performClick()
+        compose.onNodeWithText("Week").performClick()
+        waitForText("Statistics lab")
+        screenshot("25-week")
     }
 
     @Test
@@ -493,16 +581,5 @@ class JivanAppTest {
         screenshot("3-task")
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("Home").performClick()
-        compose.onNodeWithContentDescription("Backup and restore").performClick()
-        waitForText("Save a backup")
-        screenshot("4-backup")
-    }
-
-    @Test
-    @Config(qualifiers = "w320dp-h640dp-xhdpi", fontScale = 1.5f)
-    fun `small screen with large text`() {
-        addSampleTasks()
-        waitForText("Return library books")
-        screenshot("5-small-large-text")
     }
 }

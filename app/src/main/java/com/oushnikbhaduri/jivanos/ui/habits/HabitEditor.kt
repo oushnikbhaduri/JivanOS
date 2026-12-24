@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.oushnikbhaduri.jivanos.data.CalendarRepository
@@ -37,6 +38,7 @@ import com.oushnikbhaduri.jivanos.ui.SectionLabel
 import com.oushnikbhaduri.jivanos.ui.TextInput
 import com.oushnikbhaduri.jivanos.ui.TimeField
 import com.oushnikbhaduri.jivanos.ui.WeekdayChips
+import java.io.Serializable
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -56,7 +58,7 @@ data class HabitDraft(
     val times: String = "3",
     val routine: String = "",
     val reminder: LocalTime? = null,
-) {
+) : Serializable {
     val problem: String?
         get() = when {
             name.isBlank() -> "Give the habit a name."
@@ -76,9 +78,11 @@ class HabitEditorViewModel(
     private val habits: HabitRepository,
     private val calendar: CalendarRepository,
     private val messenger: Messenger,
+    /** Keeps the form when Android closes the app in the background. */
+    private val saved: SavedStateHandle,
     private val today: () -> LocalDate = LocalDate::now,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(HabitEditorState())
+    private val mutableState = MutableStateFlow(HabitEditorState(saved["draft"] ?: HabitDraft(), HabitDraft()))
     val state = mutableState.asStateFlow()
     private var habit: Habit? = null
 
@@ -102,10 +106,13 @@ class HabitEditorViewModel(
             routine = stored.routine.orEmpty(),
             reminder = minute?.let { LocalTime.ofSecondOfDay(it * 60L) },
         )
-        mutableState.value = HabitEditorState(draft, isNew = false)
+        mutableState.value = HabitEditorState(saved["draft"] ?: draft, draft, isNew = false)
     }
 
-    fun edit(change: (HabitDraft) -> HabitDraft) = mutableState.update { it.copy(draft = change(it.draft)) }
+    fun edit(change: (HabitDraft) -> HabitDraft) {
+        mutableState.update { it.copy(draft = change(it.draft)) }
+        saved["draft"] = mutableState.value.draft
+    }
 
     fun save(onSaved: () -> Unit) {
         val draft = mutableState.value.draft

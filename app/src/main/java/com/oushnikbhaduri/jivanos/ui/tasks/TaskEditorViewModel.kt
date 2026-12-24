@@ -1,5 +1,6 @@
 package com.oushnikbhaduri.jivanos.ui.tasks
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.oushnikbhaduri.jivanos.data.CalendarRepository
@@ -12,6 +13,7 @@ import com.oushnikbhaduri.jivanos.domain.Subtask
 import com.oushnikbhaduri.jivanos.domain.Task
 import com.oushnikbhaduri.jivanos.domain.parseTags
 import com.oushnikbhaduri.jivanos.ui.Messenger
+import java.io.Serializable
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
@@ -38,7 +40,7 @@ data class TaskDraft(
     val reminderTime: LocalTime? = null,
     val recurrence: Recurrence? = null,
     val projectId: String? = null,
-) {
+) : Serializable {
     val problem: String?
         get() = when {
             title.isBlank() -> "Give the task a title."
@@ -121,6 +123,8 @@ class TaskEditorViewModel(
     private val repository: TaskRepository,
     private val calendar: CalendarRepository,
     private val messenger: Messenger,
+    /** Keeps the form when Android closes the app in the background. */
+    private val saved: SavedStateHandle,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(EditorState())
     val state = mutableState.asStateFlow()
@@ -136,12 +140,16 @@ class TaskEditorViewModel(
                     EditorState(missing = true)
                 } else {
                     val minute = calendar.reminderTimes(ReminderOwner.TASK, taskId).firstOrNull()?.minuteOfDay
-                    EditorState(task, task.toDraft(minute?.let { LocalTime.ofSecondOfDay(it * 60L) }))
+                    val original = task.toDraft(minute?.let { LocalTime.ofSecondOfDay(it * 60L) })
+                    EditorState(task, saved["draft"] ?: original, original)
                 }
         }
     }
 
-    fun edit(change: (TaskDraft) -> TaskDraft) = mutableState.update { it.copy(draft = change(it.draft)) }
+    fun edit(change: (TaskDraft) -> TaskDraft) {
+        mutableState.update { it.copy(draft = change(it.draft)) }
+        saved["draft"] = mutableState.value.draft
+    }
 
     fun save(onSaved: () -> Unit) {
         val current = mutableState.value
