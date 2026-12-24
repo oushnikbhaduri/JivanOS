@@ -7,7 +7,6 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,6 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -36,6 +36,8 @@ class BlockActivityTest {
     @Test
     fun `the wait comes before opening anyway and the choice is recorded`() {
         ActivityScenario.launch<BlockActivity>(BlockActivity.intent(app, "chat", BlockReason.FOCUS)).use { scenario ->
+            lateinit var activity: BlockActivity
+            scenario.onActivity { activity = it }
             compose.mainClock.autoAdvance = false
             compose.onNodeWithText("Open anyway in $WAIT_SECONDS s").assertIsNotEnabled()
             save("30-block")
@@ -46,8 +48,8 @@ class BlockActivityTest {
                 runBlocking { app.container.blocks.observeOverrides().first() }.isNotEmpty()
             }
             compose.waitUntil(10_000) {
-                org.robolectric.shadows.ShadowLooper.idleMainLooper()
-                scenario.state == Lifecycle.State.DESTROYED
+                ShadowLooper.idleMainLooper()
+                activity.isFinishing
             }
         }
     }
