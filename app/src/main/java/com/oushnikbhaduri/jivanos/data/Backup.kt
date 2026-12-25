@@ -52,6 +52,8 @@ data class Backup(
     val blockOverrides: List<BlockOverrideEntity> = emptyList(),
     // Added in version 10.
     val profile: List<ProfileEntity> = emptyList(),
+    // Added in version 11.
+    val nights: List<NightEntity> = emptyList(),
 ) {
     val visibleTaskCount: Int get() = tasks.count { it.deletedAt == null }
     val visibleEventCount: Int get() = events.count { it.deletedAt == null }
@@ -65,7 +67,7 @@ data class Backup(
 
     companion object {
         const val FORMAT = "jivanos-backup"
-        const val VERSION = 10
+        const val VERSION = 11
     }
 }
 
@@ -164,7 +166,15 @@ object BackupCodec {
         listOf(appBlocks.map { it.id }, appBlocks.map { it.app }, blockOverrides.map { it.id })
             .all { it.toSet().size == it.size } &&
             appBlocks.all { it.app.isNotBlank() } && blockOverrides.all { it.app.isNotBlank() } &&
-            profile.count { it.deletedAt == null } <= 1
+            profile.count { it.deletedAt == null } <= 1 && hasValidNights()
+
+    /** Nights never overlap, and only the last one can still be going on. */
+    private fun Backup.hasValidNights(): Boolean {
+        val kept = nights.filter { it.deletedAt == null }.sortedBy { it.bedAt }
+        return nights.map { it.id }.toSet().size == nights.size &&
+            nights.all { it.upAt == null || it.upAt > it.bedAt } &&
+            kept.zipWithNext().all { (first, next) -> first.upAt != null && first.upAt <= next.bedAt }
+    }
 
     private fun Backup.hasValidGoals(): Boolean {
         val goalIds = goals.map { it.id }.toSet()

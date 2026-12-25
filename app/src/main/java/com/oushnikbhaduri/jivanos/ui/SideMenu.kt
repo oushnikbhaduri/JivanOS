@@ -46,6 +46,7 @@ enum class MenuItem(val label: String, val route: String, val icon: Int, val are
     PROJECTS("Projects", "projects", R.drawable.ic_folder, Area.ORANGE),
     HOURS("Working hours and templates", "planning", R.drawable.ic_clock, Area.BLUE),
     REMINDERS("Reminders", "reminders", R.drawable.ic_bell, Area.VIOLET),
+    SLEEP("Sleep", "sleep", R.drawable.ic_moon, Area.VIOLET),
     FOCUS("Focus", "focus/none", R.drawable.ic_focus, Area.ORANGE),
     REFLECTION("Reflection", "day/today", R.drawable.ic_sun, Area.PINK),
     JOURNAL("Journal", "journal", R.drawable.ic_journal, Area.BLUE),
@@ -59,7 +60,7 @@ enum class MenuItem(val label: String, val route: String, val icon: Int, val are
 
 private val groups = listOf(
     "Plan" to listOf(MenuItem.GOALS, MenuItem.PROJECTS, MenuItem.HOURS, MenuItem.REMINDERS),
-    "Look after yourself" to listOf(MenuItem.FOCUS, MenuItem.REFLECTION, MenuItem.JOURNAL, MenuItem.USAGE, MenuItem.BLOCKING),
+    "Look after yourself" to listOf(MenuItem.SLEEP, MenuItem.FOCUS, MenuItem.REFLECTION, MenuItem.JOURNAL, MenuItem.USAGE, MenuItem.BLOCKING),
     "App" to listOf(MenuItem.INSIGHTS, MenuItem.APPEARANCE, MenuItem.BACKUP, MenuItem.UPDATES),
 )
 

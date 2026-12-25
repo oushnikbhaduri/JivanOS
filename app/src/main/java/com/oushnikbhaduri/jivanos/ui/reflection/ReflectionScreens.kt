@@ -225,6 +225,14 @@ private fun SummaryCards(summary: Summary, onOpenLine: (SummaryLine) -> Unit) {
         if (summary.screenDaysMissing > 0) "${summary.screenDaysMissing} days have no complete data" else null,
         summary.screen, onOpenLine,
     )
+    // Only shown once sleep is tracked at all.
+    if (summary.sleepAverage != null) {
+        Figure(
+            "Sleep a night", formatFocus(summary.sleepAverage),
+            if (summary.sleepDaysMissing > 0) "${summary.sleepDaysMissing} days have no record and are left out" else null,
+            summary.sleep, onOpenLine,
+        )
+    }
     Text("Days with a reflection: ${summary.reflectionDays}", color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 

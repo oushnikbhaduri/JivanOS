@@ -16,4 +16,4 @@
 | [CR-2026-0012](CR-2026-0012-v1.2-app-blocking.md) | v1.2 App Blocking Trial | Sanyam, Dhyana | Feature | Implemented | 2026-12-24 | [Walkthrough](../walkthroughs/20261224-CR-2026-0012-v1.2-app-blocking.md) |
 | [CR-2026-0013](CR-2026-0013-v1.3-in-app-updates.md) | v1.3 In-App Updates | whole app | Feature | Implemented | 2026-12-24 | [Walkthrough](../walkthroughs/20261224-CR-2026-0013-v1.3-in-app-updates.md) |
 | [CR-2026-0014](CR-2026-0014-v1.4-redesign.md) | v1.4 Redesign, Themes and Left Menu | whole app | Feature | Implemented | 2026-12-25 | [Walkthrough](../walkthroughs/20261224-CR-2026-0014-v1.4-redesign.md) |
-| [CR-2026-0015](CR-2026-0015-v1.5-nidra.md) | v1.5 Nidra | Nidra | Feature | Ready for Work | 2026-12-25 | Pending |
+| [CR-2026-0015](CR-2026-0015-v1.5-nidra.md) | v1.5 Nidra | Nidra | Feature | In Implementation | 2026-12-25 | Pending |

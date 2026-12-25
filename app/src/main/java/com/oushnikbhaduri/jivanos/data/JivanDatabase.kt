@@ -215,8 +215,9 @@ interface TaskDao {
         AppBlockEntity::class,
         BlockOverrideEntity::class,
         ProfileEntity::class,
+        NightEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true,
     // These versions only add tables and optional columns, so Room can write the steps itself.
     autoMigrations = [
@@ -229,6 +230,7 @@ interface TaskDao {
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9),
         AutoMigration(from = 9, to = 10),
+        AutoMigration(from = 10, to = 11),
     ],
 )
 @TypeConverters(Converters::class)
@@ -244,5 +246,6 @@ abstract class JivanDatabase : RoomDatabase() {
     abstract fun planningDao(): PlanningDao
     abstract fun blockDao(): BlockDao
     abstract fun profileDao(): ProfileDao
+    abstract fun nightDao(): NightDao
     abstract fun backupDao(): BackupDao
 }

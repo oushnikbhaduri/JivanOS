@@ -82,6 +82,8 @@ import com.oushnikbhaduri.jivanos.ui.habits.HabitRow
 import com.oushnikbhaduri.jivanos.ui.opensPage
 import com.oushnikbhaduri.jivanos.ui.reflection.IntentionCard
 import com.oushnikbhaduri.jivanos.ui.rememberLasting
+import com.oushnikbhaduri.jivanos.ui.sleep.SleepCard
+import com.oushnikbhaduri.jivanos.ui.sleep.SleepState
 import com.oushnikbhaduri.jivanos.ui.softShadow
 import com.oushnikbhaduri.jivanos.ui.theme.Area
 import com.oushnikbhaduri.jivanos.ui.theme.LocalLook
@@ -115,6 +117,8 @@ fun HomeScreen(
     onOpenTask: (Task) -> Unit,
     projects: List<Project>,
     onOpenProject: (Project) -> Unit,
+    sleep: SleepState,
+    onOpenSleep: () -> Unit,
     onOpenInsights: () -> Unit,
 ) {
     val open = state.tasks.inList(TaskList.TODAY, state.today)
@@ -139,6 +143,7 @@ fun HomeScreen(
         item(key = "hero") {
             Hero(finished, open.size, open.count { it.isOverdueOn(state.today) }, focus, state, onOpenFocus, arriving(1))
         }
+        item(key = "sleep") { SleepCard(sleep, state.today, calendar.now.hour, onOpenSleep) }
         item(key = "intention") { IntentionCard(intention, onOpenReflection) }
         if (!state.loaded) item(key = "waiting") { Waiting() }
         val next = calendar.agenda.on(state.today).nextActivity(calendar.now)

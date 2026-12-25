@@ -113,6 +113,9 @@ import com.oushnikbhaduri.jivanos.ui.reflection.EntryViewModel
 import com.oushnikbhaduri.jivanos.ui.reflection.InsightsScreen
 import com.oushnikbhaduri.jivanos.ui.reflection.JournalScreen
 import com.oushnikbhaduri.jivanos.ui.reflection.ReflectionViewModel
+import com.oushnikbhaduri.jivanos.ui.sleep.NightScreen
+import com.oushnikbhaduri.jivanos.ui.sleep.SleepScreen
+import com.oushnikbhaduri.jivanos.ui.sleep.SleepViewModel
 import com.oushnikbhaduri.jivanos.ui.tasks.HomeScreen
 import com.oushnikbhaduri.jivanos.ui.tasks.KaryaScreen
 import com.oushnikbhaduri.jivanos.ui.tasks.QuickCaptureSheet
@@ -160,6 +163,10 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
         ReflectionViewModel(container.reflections, container.calendar, container.messenger)
     }
     val reflection by reflectionViewModel.state.collectAsStateWithLifecycle()
+    val sleepViewModel = viewModel {
+        SleepViewModel(container.nights, container.usage, container.sleep, container.calendar, container.messenger)
+    }
+    val sleep by sleepViewModel.state.collectAsStateWithLifecycle()
     val goalsViewModel = viewModel { GoalsViewModel(container.goals, container.messenger) }
     val goals by goalsViewModel.goals.collectAsStateWithLifecycle()
     val projectsViewModel = viewModel { ProjectsViewModel(container.projects, container.messenger) }
@@ -222,6 +229,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
             ReminderOwner.TASK.name -> openTask(target.id)
             ReminderOwner.HABIT.name -> openHabit(target.id)
             ReminderOwner.REFLECTION.name -> open("day/${LocalDate.now()}")
+            ReminderOwner.SLEEP.name -> open(MenuItem.SLEEP.route)
             FocusAlarms.TARGET -> openFocus()
             UsageAlarms.TARGET -> open("usage")
             AutoBackup.TARGET -> open("backup")
@@ -293,6 +301,8 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     name = name,
                     projects = projects,
                     onOpenProject = { open("project/${it.id}") },
+                    sleep = sleep,
+                    onOpenSleep = { open(MenuItem.SLEEP.route) },
                     onOpenInsights = { open(MenuItem.INSIGHTS.route) },
                 )
             }
@@ -488,10 +498,10 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                 InsightsScreen(
                     today = tasks.today,
                     now = focus.now,
-                    source = remember(tasks, habits, focus.sessions, blocks, used, reflection) {
+                    source = remember(tasks, habits, focus.sessions, blocks, used, reflection, sleep.nights) {
                         SummarySource(
                             tasks.tasks, tasks.occurrences, habits.habits, focus.sessions, blocks, used,
-                            reflection.reflections,
+                            reflection.reflections, sleep.nights,
                         )
                     },
                     onOpenDay = { open("day/${tasks.today}") },
@@ -599,6 +609,37 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onDelete = { editor.delete(close) },
                     onClose = close,
                 )
+            }
+            page(MenuItem.SLEEP.route) {
+                val bedtime by sleepViewModel.reminder.collectAsStateWithLifecycle()
+                SleepScreen(
+                    sleep, bedtime, tasks.today, sleepViewModel,
+                    onEdit = { open("night/${it.id ?: "new"}/${it.bedAt ?: 0}/${it.upAt ?: 0}") },
+                    onReminder = {
+                        sleepViewModel.setReminder(it)
+                        if (it != null) askForNotifications()
+                    },
+                    onClose = { navigation.popBackStack(MenuItem.SLEEP.route, inclusive = true) },
+                )
+            }
+            page("night/{id}/{bed}/{up}") { entry ->
+                val values = entry.arguments
+                val night = sleep.nights.find { it.id == values?.getString("id") }
+                val bed = values?.getString("bed")?.toLongOrNull() ?: 0
+                val up = values?.getString("up")?.toLongOrNull() ?: 0
+                val close: () -> Unit = { navigation.popBackStack("night/{id}/{bed}/{up}", inclusive = true) }
+                // Waits for the record, so a saved night is never opened as a new one.
+                if (night != null || values?.getString("id") == "new") {
+                    NightScreen(
+                        night, if (bed > 0 && up > bed) bed..up else null, sleep.nights, tasks.today,
+                        onSave = { sleepViewModel.save(it, close) },
+                        onDelete = {
+                            night?.let { sleepViewModel.delete(it) }
+                            close()
+                        },
+                        onClose = close,
+                    )
+                }
             }
             page("updates") {
                 Column {

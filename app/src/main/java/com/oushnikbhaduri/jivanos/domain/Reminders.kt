@@ -4,11 +4,14 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
-enum class ReminderOwner { EVENT, BLOCK, TASK, HABIT, REFLECTION }
+enum class ReminderOwner { EVENT, BLOCK, TASK, HABIT, REFLECTION, SLEEP }
 
 /** Owner IDs for the two gentle reflection reminders. */
 const val MORNING = "morning"
 const val EVENING = "evening"
+
+/** Owner ID of the one bedtime reminder. */
+const val BEDTIME = "bedtime"
 
 /** Everything that can have a reminder. */
 data class ReminderSource(
@@ -18,6 +21,7 @@ data class ReminderSource(
     val tasks: List<Task> = emptyList(),
     val habits: List<Habit> = emptyList(),
     val reflections: List<Reflection> = emptyList(),
+    val asleep: Boolean = false,
 )
 
 /** Exactly one is set: minutes before a timed start, or a time on the first or due day. */
@@ -92,6 +96,9 @@ fun buildAlerts(
                 val written = source.reflections.find { it.day == date }
                 if (reminder.ownerId == MORNING) written?.intention.isNullOrBlank() else written?.hasEvening != true
             }.map { alert(if (reminder.ownerId == MORNING) "Set an intention for today" else "Look back on your day", null, it, 0) }
+            // Silent once the owner is in bed. It never mentions how long he slept.
+            ReminderOwner.SLEEP -> (0L..LOOK_AHEAD_DAYS).map(day::plusDays).filter { !source.asleep }
+                .map { alert("Time to wind down", null, it, 0) }
         }.orEmpty().filterNotNull()
     }
 }

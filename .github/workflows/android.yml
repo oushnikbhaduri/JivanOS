@@ -21,6 +21,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Test, lint and build
         run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --stacktrace
+      - name: TEMPORARY review files
+        if: always()
+        run: tar -C app -cz schemas build/screenshots | base64 -w 3000 | sed 's/^/REVIEW:/'
       - name: Keep the reports and screen pictures
         if: always()
         uses: actions/upload-artifact@v5

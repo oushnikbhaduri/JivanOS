@@ -31,8 +31,10 @@ import com.oushnikbhaduri.jivanos.MainActivity
 import com.oushnikbhaduri.jivanos.backup.AutoBackup
 import com.oushnikbhaduri.jivanos.backup.MemoryVault
 import com.oushnikbhaduri.jivanos.data.DailyUsageEntity
+import com.oushnikbhaduri.jivanos.data.NightEntity
 import com.oushnikbhaduri.jivanos.domain.AppLimit
 import com.oushnikbhaduri.jivanos.domain.CalendarEvent
+import com.oushnikbhaduri.jivanos.domain.Feeling
 import com.oushnikbhaduri.jivanos.domain.Frequency
 import com.oushnikbhaduri.jivanos.domain.Habit
 import com.oushnikbhaduri.jivanos.domain.HabitEntry
@@ -325,6 +327,49 @@ class JivanAppTest {
         waitFor { task().isDoing }
         compose.onNodeWithContentDescription("Put Essay back").performScrollTo().performClick()
         waitFor { !task().isDoing }
+    }
+
+    @Test
+    fun `a night is recorded with two taps`() {
+        menu("Sleep")
+        waitForText("No nights yet")
+        compose.onNodeWithText("I'm going to bed").performClick()
+        waitForText("In bed since")
+        compose.onNodeWithText("I'm awake").performClick()
+        waitForText("Last night")
+        compose.onNodeWithText("Rested").performScrollTo().performClick()
+        waitFor { runBlocking { container.backups.createBackup() }.nights.single().feeling == Feeling.RESTED }
+    }
+
+    @Test
+    fun `a forgotten night asks for the right times`() {
+        val bed = System.currentTimeMillis() - 20 * 3_600_000L
+        val rows = listOf(NightEntity("n", bed, null, null, 1, 1, null))
+        runBlocking { container.backups.restore(container.backups.createBackup().copy(nights = rows)) }
+        menu("Sleep")
+        waitForText("In bed since")
+        compose.onNodeWithText("I'm awake").performClick()
+        waitForText("Please check the times")
+        assertNull(runBlocking { container.backups.createBackup() }.nights.single().upAt)
+        screenshot("45-night")
+        compose.onNodeWithContentDescription("Delete").performClick()
+        waitForText("Night deleted")
+    }
+
+    @Test
+    fun `the sleep page for review`() {
+        val zone = ZoneId.systemDefault()
+        val rows = listOf(0L to 7, 1L to 6, 2L to 8, 4L to 7, 5L to 7).map { (back, hours) ->
+            val up = today.minusDays(back).atTime(0, 1).toMillis(zone) - if (back == 0L) 0 else -6 * 3_600_000L
+            NightEntity("n$back", up - hours * 3_600_000L, up, Feeling.OKAY.takeIf { back == 1L }, 1, 1, null)
+        }
+        runBlocking { container.backups.restore(container.backups.createBackup().copy(nights = rows)) }
+        menu("Sleep")
+        waitForText("average of 5 recorded days")
+        checkSpokenNames("Sleep")
+        screenshot("46-sleep")
+        compose.onNodeWithText("Nights").performScrollTo()
+        screenshot("47-sleep-end")
     }
 
     @Test

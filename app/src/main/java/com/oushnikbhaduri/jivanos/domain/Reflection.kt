@@ -42,6 +42,10 @@ data class Summary(
     /** Finished days of the period without complete screen time. */
     val screenDaysMissing: Int,
     val reflectionDays: Int,
+    /** Null when no night is recorded. */
+    val sleepAverage: Long? = null,
+    val sleep: List<SummaryLine> = emptyList(),
+    val sleepDaysMissing: Int = 0,
 )
 
 data class SummarySource(
@@ -52,6 +56,7 @@ data class SummarySource(
     val blocks: List<TimeBlock> = emptyList(),
     val usage: List<AppUsage> = emptyList(),
     val reflections: List<Reflection> = emptyList(),
+    val nights: List<Night> = emptyList(),
 )
 
 fun SummarySource.summarize(from: LocalDate, to: LocalDate, now: Long, zone: ZoneId): Summary {
@@ -78,6 +83,8 @@ fun SummarySource.summarize(from: LocalDate, to: LocalDate, now: Long, zone: Zon
     val screen = days.associateWith { day -> usage.filter { it.day == day && it.complete }.sumOf { it.millis } }
     val screenDays = usage.filter { it.complete }.map { it.day }.toSet()
 
+    val sleepByDay = nights.byDay(zone).filterKeys { it in from..to }.mapValues { (_, own) -> own.sumOf { it.length } }
+
     return Summary(
         from = from,
         to = to,
@@ -100,5 +107,8 @@ fun SummarySource.summarize(from: LocalDate, to: LocalDate, now: Long, zone: Zon
         screen = days.filter { it in screenDays }.map { SummaryLine(formatDay(it, today), formatFocus(screen.getValue(it))) },
         screenDaysMissing = days.count { it < today && it !in screenDays },
         reflectionDays = reflections.count { it.day in from..to && (it.intention.isNotBlank() || it.hasEvening) },
+        sleepAverage = sleepByDay.values.takeIf { it.isNotEmpty() }?.average()?.toLong(),
+        sleep = sleepByDay.entries.sortedBy { it.key }.map { SummaryLine(formatDay(it.key, today), formatFocus(it.value)) },
+        sleepDaysMissing = days.count { it <= today && it !in sleepByDay },
     )
 }
