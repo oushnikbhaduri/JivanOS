@@ -2,10 +2,10 @@
 
 > **Document Focus:** How JivanOS learns sleep times  
 > **Authority:** [`sad.md`](../../sad.md)  
-> **Current Version:** `v1.0.0`  
+> **Current Version:** `v1.0.1`  
 > **Last Updated:** `2026-12-25`  
 > **Associated CR:** [`CR-2026-0015`](../changes/CR-2026-0015-v1.5-nidra.md)  
-> **Status:** `Proposed`  
+> **Status:** `Accepted`  
 
 ## Context
 
@@ -32,3 +32,4 @@ No new permission is needed. Suggestions are guesses and are always shown as suc
 | Version | Date | Author / Agent | Associated CR | Summary of Changes |
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-25 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0015 | Initial proposal. |
+| `v1.0.1` | 2026-12-25 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0015 | Accepted by the owner with the authorization of CR-2026-0015. |

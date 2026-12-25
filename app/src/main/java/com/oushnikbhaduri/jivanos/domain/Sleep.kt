@@ -56,8 +56,8 @@ fun List<Night>.figures(days: List<LocalDate>, zone: ZoneId): SleepFigures {
 }
 
 /**
- * The longest time without the phone between [from] and [until]. A glance of a few minutes in the
- * middle does not end it. It must begin after real use, because otherwise its start is unknown.
+ * The longest time without the phone between [from], 6 PM, and [until]. A glance of a few minutes
+ * before 5 AM does not end it. After that, even a short use counts as waking up. It must begin after real use, because otherwise its start is unknown.
  */
 fun List<UsageEvent>.longestQuiet(from: Long, until: Long): LongRange? {
     val uses = screenSpans(until).filter { it.last > from }
@@ -66,7 +66,7 @@ fun List<UsageEvent>.longestQuiet(from: Long, until: Long): LongRange? {
     val joined = mutableListOf<LongRange>()
     for (next in quiet) {
         val before = joined.lastOrNull()
-        val glance = before != null && next.first - before.last <= GLANCE &&
+        val glance = before != null && next.first - before.last <= GLANCE && next.first < from + 11 * HOUR &&
             before.last - before.first >= 2 * HOUR && next.last - next.first >= HOUR
         if (glance) joined[joined.lastIndex] = before!!.first..next.last else joined += next
     }

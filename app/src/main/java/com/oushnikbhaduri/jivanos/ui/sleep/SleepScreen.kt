@@ -314,19 +314,17 @@ private fun Choices(state: SleepState, reminder: LocalTime?, actions: SleepViewM
     }
 }
 
-/** Sleep on Home. It stays away until there is something to show or do. */
-@Composable
-fun SleepCard(state: SleepState, today: LocalDate, hour: Int, onOpen: () -> Unit) {
+/** The two lines for Home, or null while there is nothing to show or do. */
+fun SleepState.homeText(today: LocalDate, hour: Int): Pair<String, String>? {
     val zone = ZoneId.systemDefault()
-    val inBed = state.inBed
-    val quiet = state.suggestion
-    val last = state.latest?.takeIf { it.day(zone) == today }
-    val (title, text) = when {
-        inBed != null -> "In bed since ${inBed.bedAt.clock(zone)}" to "Tap when you are awake"
-        quiet != null -> "Did you sleep ${formatFocus(quiet.last - quiet.first)}?" to "${quiet.times(zone)}. Tap to answer"
+    val open = inBed
+    val last = latest?.takeIf { it.day(zone) == today }
+    return when {
+        open != null -> "In bed since ${open.bedAt.clock(zone)}" to "Tap when you are awake"
+        suggestion != null ->
+            "Did you sleep ${formatFocus(suggestion.last - suggestion.first)}?" to "${suggestion.times(zone)}. Tap to answer"
         hour >= 21 || hour < 4 -> "Going to bed?" to "Tap to record your sleep"
         last != null -> "Slept ${formatFocus(last.length)}" to last.times(zone)
-        else -> return
+        else -> null
     }
-    LinkCard(title, text, R.drawable.ic_moon, Area.VIOLET, onOpen)
 }

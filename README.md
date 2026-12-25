@@ -1,10 +1,10 @@
 # JivanOS
 
-An offline-first Android app for everyday life: tasks, time, habits, focus, screen time, goals and reflection in one calm place.
+An offline-first Android app for everyday life: tasks, time, habits, focus, screen time, sleep, goals and reflection in one calm place.
 
 I'm building it for my own daily use. The code is public so that others can see how it is made.
 
-> **Status:** v0.1 to v1.4 are built and being tested. None has been released yet.
+> **Status:** v0.1 to v1.5 are built and being tested. None has been released yet.
 
 | Home | Board | Task |
 |---|---|---|
@@ -39,6 +39,7 @@ I'm building it for my own daily use. The code is public so that others can see 
 | Sanyam | Screen time and limits | v0.5 |
 | Sankalpa | Goals and milestones | v0.6 |
 | Atmachintan | Reflection and summaries | v0.7 |
+| Nidra | Sleep | v1.5 |
 
 See the [full roadmap](docs/development/development-lifecycle.md).
 

@@ -2,9 +2,9 @@
 
 > **Document Focus:** Stored data, backup format and repository interface for v0.1  
 > **Authority:** [ADR-0003](../../decisions/ADR-0003-app-stack-and-local-storage.md); [requirements](requirements.md)  
-> **Current Version:** `v1.11.0`  
+> **Current Version:** `v1.12.0`  
 > **Last Updated:** `2026-12-25`  
-> **Associated CR:** [`CR-2026-0014`](../../changes/CR-2026-0014-v1.4-redesign.md)  
+> **Associated CR:** [`CR-2026-0015`](../../changes/CR-2026-0015-v1.5-nidra.md)  
 > **Status:** `Active`  
 
 ## 1. Stored data
@@ -75,7 +75,7 @@ Status: `Implemented`. The authoritative schema is in `app/schemas/`.
 
 ## 3. Backup format
 
-A JSON file with `format` set to `jivanos-backup`, `version` set to `10`, `exportedAt` and one list for each table. Files from versions 1 to 9 still open. A repeating rule is stored as one line: first day, frequency, interval, weekdays, last day, count and week of the month. It includes deleted markers.
+A JSON file with `format` set to `jivanos-backup`, `version` set to `11`, `exportedAt` and one list for each table. Files from versions 1 to 10 still open. A repeating rule is stored as one line: first day, frequency, interval, weekdays, last day, count and week of the month. It includes deleted markers.
 
 Since v1.0 this text is compressed and encrypted inside a second JSON file. That file has `format` set to `jivanos-encrypted-backup`, its own `version`, the PBKDF2 `iterations`, `salt`, `nonce` and `data`. Readable files from earlier versions still open.
 
@@ -99,3 +99,4 @@ A restore is refused when the format or version is unknown, an ID repeats, a sub
 | `v1.9.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0011 | Added task links and the weekday of monthly rules, and raised the backup version. |
 | `v1.10.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0012 | Raised the backup version for app blocking. |
 | `v1.11.0` | 2026-12-25 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0014 | Added the Doing time, the profile and backup version 10. |
+| `v1.12.0` | 2026-12-25 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0015 | Raised the backup to version 11. |

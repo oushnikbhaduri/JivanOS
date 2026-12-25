@@ -2,9 +2,9 @@
 
 > **Document Focus:** Version order, scope and exit tests  
 > **Authority:** [`sad.md`](../../sad.md) Section 4  
-> **Current Version:** `v1.5.0`  
+> **Current Version:** `v1.6.0`  
 > **Last Updated:** `2026-12-25`  
-> **Associated CR:** [`CR-2026-0014`](../changes/CR-2026-0014-v1.4-redesign.md)  
+> **Associated CR:** [`CR-2026-0015`](../changes/CR-2026-0015-v1.5-nidra.md)  
 > **Status:** `Proposed`  
 
 JivanOS grows one useful module at a time. A version is finished when its exit test passes on the owner's phone, not when a date arrives.
@@ -54,7 +54,7 @@ At the owner's request, v0.2 to v1.2 are built one after another without waiting
 
 ## 5. Current state
 
-v0.1 to v1.3 are implemented and merged, and await the owner's phone tests and the first release. v1.4 is implemented in [CR-2026-0014](../changes/CR-2026-0014-v1.4-redesign.md) and waits for his review. v1.5 is authorized in [CR-2026-0015](../changes/CR-2026-0015-v1.5-nidra.md).
+v0.1 to v1.3 are implemented and merged, and await the owner's phone tests and the first release. v1.4 ([CR-2026-0014](../changes/CR-2026-0014-v1.4-redesign.md)) and v1.5 ([CR-2026-0015](../changes/CR-2026-0015-v1.5-nidra.md)) are implemented and wait for his review.
 
 ---
 
@@ -69,3 +69,4 @@ v0.1 to v1.3 are implemented and merged, and await the owner's phone tests and t
 | `v1.3.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0013 | Recorded that v1.3 is implemented. |
 | `v1.4.0` | 2026-12-25 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0014 | Added v1.4 and v1.5, and updated the current state. |
 | `v1.5.0` | 2026-12-25 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0014 | Recorded that v1.4 is implemented. |
+| `v1.6.0` | 2026-12-25 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0015 | Recorded that v1.5 is implemented. |

@@ -69,6 +69,7 @@ import com.oushnikbhaduri.jivanos.ui.EmptyNote
 import com.oushnikbhaduri.jivanos.ui.GrowBar
 import com.oushnikbhaduri.jivanos.ui.IconTile
 import com.oushnikbhaduri.jivanos.ui.JivanCard
+import com.oushnikbhaduri.jivanos.ui.LinkCard
 import com.oushnikbhaduri.jivanos.ui.PaperCard
 import com.oushnikbhaduri.jivanos.ui.Ring
 import com.oushnikbhaduri.jivanos.ui.ScreenHeader
@@ -82,8 +83,8 @@ import com.oushnikbhaduri.jivanos.ui.habits.HabitRow
 import com.oushnikbhaduri.jivanos.ui.opensPage
 import com.oushnikbhaduri.jivanos.ui.reflection.IntentionCard
 import com.oushnikbhaduri.jivanos.ui.rememberLasting
-import com.oushnikbhaduri.jivanos.ui.sleep.SleepCard
 import com.oushnikbhaduri.jivanos.ui.sleep.SleepState
+import com.oushnikbhaduri.jivanos.ui.sleep.homeText
 import com.oushnikbhaduri.jivanos.ui.softShadow
 import com.oushnikbhaduri.jivanos.ui.theme.Area
 import com.oushnikbhaduri.jivanos.ui.theme.LocalLook
@@ -143,7 +144,9 @@ fun HomeScreen(
         item(key = "hero") {
             Hero(finished, open.size, open.count { it.isOverdueOn(state.today) }, focus, state, onOpenFocus, arriving(1))
         }
-        item(key = "sleep") { SleepCard(sleep, state.today, calendar.now.hour, onOpenSleep) }
+        sleep.homeText(state.today, calendar.now.hour)?.let { (title, text) ->
+            item(key = "sleep") { LinkCard(title, text, R.drawable.ic_moon, Area.VIOLET, onOpenSleep) }
+        }
         item(key = "intention") { IntentionCard(intention, onOpenReflection) }
         if (!state.loaded) item(key = "waiting") { Waiting() }
         val next = calendar.agenda.on(state.today).nextActivity(calendar.now)
