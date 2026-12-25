@@ -39,7 +39,7 @@ fun ThemeReveal(content: @Composable () -> Unit) {
     var old by remember { mutableStateOf<ImageBitmap?>(null) }
     var center by remember { mutableStateOf(Offset.Zero) }
     val size = remember { Animatable(0f) }
-    val reveal = { from: Offset, change: () -> Unit ->
+    val reveal: (Offset, () -> Unit) -> Unit = { from, change ->
         val picture = if (less || old != null) null else runCatching { view.drawToBitmap().asImageBitmap() }.getOrNull()
         if (picture == null) {
             change()

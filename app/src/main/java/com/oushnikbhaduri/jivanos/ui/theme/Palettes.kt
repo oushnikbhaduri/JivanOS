@@ -141,12 +141,14 @@ fun contrast(a: Color, b: Color): Float {
 }
 
 /** The same colour, moved towards black or white only as far as needed to be read on every background. */
-fun Color.readableOn(vararg backgrounds: Color, minimum: Float = TEXT_CONTRAST): Color {
+fun Color.readableOn(backgrounds: List<Color>, minimum: Float = TEXT_CONTRAST): Color {
     val end = if (backgrounds.sumOf { it.luminance().toDouble() } / backgrounds.size > .4) Color.Black else Color.White
     return (0..50).map { lerp(this, end, it / 50f) }.first { shade ->
         shade == end || backgrounds.all { contrast(shade, it) >= minimum }
     }
 }
+
+fun Color.readableOn(background: Color): Color = readableOn(listOf(background))
 
 /** Black or white, whichever is easier to read on this colour. */
 fun Color.bestText(): Color = if (contrast(this, Color.White) >= contrast(this, NearBlack)) Color.White else NearBlack

@@ -81,6 +81,7 @@ import com.oushnikbhaduri.jivanos.ui.focus.FocusScreenState
 import com.oushnikbhaduri.jivanos.ui.habits.HabitRow
 import com.oushnikbhaduri.jivanos.ui.opensPage
 import com.oushnikbhaduri.jivanos.ui.reflection.IntentionCard
+import com.oushnikbhaduri.jivanos.ui.rememberLasting
 import com.oushnikbhaduri.jivanos.ui.softShadow
 import com.oushnikbhaduri.jivanos.ui.theme.Area
 import com.oushnikbhaduri.jivanos.ui.theme.LocalLook

@@ -81,11 +81,11 @@ fun Shades.toLook(): Look = Look(
 )
 
 fun Shades.toMaterial(): ColorScheme {
-    val behind = arrayOf(background, surface, raised, soft, tint)
-    val text = (if (dark) mid else main).readableOn(*behind)
-    val quiet = inkSoft.readableOn(*behind)
-    val strong = ink.readableOn(*behind)
-    val alert = (if (dark) Color(0xFFFF8A80) else Color(0xFFB3261E)).readableOn(*behind)
+    val behind = listOf(background, surface, raised, soft, tint)
+    val text = (if (dark) mid else main).readableOn(behind)
+    val quiet = inkSoft.readableOn(behind)
+    val strong = ink.readableOn(behind)
+    val alert = (if (dark) Color(0xFFFF8A80) else Color(0xFFB3261E)).readableOn(behind)
     val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
         primary = text,
@@ -112,7 +112,7 @@ fun Shades.toMaterial(): ColorScheme {
         inverseOnSurface = surface.readableOn(strong),
         error = alert,
         onError = alert.bestText(),
-        outline = inkFaint.readableOn(background, surface, minimum = 3f),
+        outline = inkFaint.readableOn(listOf(background, surface), minimum = 3f),
         outlineVariant = line,
         surfaceBright = surface,
         surfaceDim = background,
