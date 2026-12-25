@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ivory">#F6F0E7</color>
-    <color name="maroon">#632B36</color>
+    <!-- Only for what Android draws before the app: the icon, the opening and notifications. -->
+    <color name="maroon">#6E0A10</color>
+    <color name="page">#FFF6EB</color>
 </resources>

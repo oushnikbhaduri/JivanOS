@@ -9,6 +9,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.oushnikbhaduri.jivanos.JivanApplication
 import com.oushnikbhaduri.jivanos.domain.BlockReason
@@ -53,7 +55,8 @@ class BlockActivity : ComponentActivity() {
             finish()
         }
         setContent {
-            JivanTheme {
+            val look by container.look.settings.collectAsStateWithLifecycle()
+            JivanTheme(look) {
                 BackHandler { goHome() }
                 BlockScreen(
                     name = container.usage.nameOf(app),

@@ -2,7 +2,6 @@ package com.oushnikbhaduri.jivanos.ui.usage
 
 import android.content.Intent
 import android.provider.Settings
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,9 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,11 +44,15 @@ import com.oushnikbhaduri.jivanos.domain.pointReached
 import com.oushnikbhaduri.jivanos.ui.ActionIcon
 import com.oushnikbhaduri.jivanos.ui.EditorHeader
 import com.oushnikbhaduri.jivanos.ui.EmptyNote
+import com.oushnikbhaduri.jivanos.ui.GrowBar
+import com.oushnikbhaduri.jivanos.ui.JivanCard
 import com.oushnikbhaduri.jivanos.ui.LinkCard
 import com.oushnikbhaduri.jivanos.ui.Messenger
 import com.oushnikbhaduri.jivanos.ui.NumberInput
 import com.oushnikbhaduri.jivanos.ui.PaperCard
 import com.oushnikbhaduri.jivanos.ui.SectionLabel
+import com.oushnikbhaduri.jivanos.ui.theme.Area
+import com.oushnikbhaduri.jivanos.ui.theme.LocalLook
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -140,7 +140,7 @@ fun UsageScreen(
                 }
                 DayUsage(state, day, today) { editing = it }
             }
-            LinkCard("App blocking", "Experimental: a calm screen over apps you choose", onOpenBlocking)
+            LinkCard("App blocking", "Experimental: a calm screen over apps you choose", R.drawable.ic_shield, Area.ORANGE, onOpenBlocking)
         }
     }
 }
@@ -213,24 +213,15 @@ private fun DayUsage(state: UsageState, day: LocalDate, today: LocalDate, onLimi
 
 @Composable
 private fun AppRow(name: String, usage: AppUsage, total: Long, limit: AppLimit?, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
+    val colors = LocalLook.current.area(Area.of(name))
+    JivanCard(Modifier.fillMaxWidth(), onClick) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row {
                 Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                 Text(formatFocus(usage.millis), style = MaterialTheme.typography.titleSmall)
             }
             val share = if (limit == null) usage.millis.toFloat() / total else usage.millis / (limit.minutes * 60_000f)
-            LinearProgressIndicator(
-                progress = { share.coerceIn(0f, 1f) },
-                color = MaterialTheme.colorScheme.tertiary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            GrowBar(share, colors.ink, colors.soft)
             if (limit != null) {
                 val status = when (limit.pointReached(usage.millis)) {
                     LimitPoint.LIMIT -> "Limit reached"

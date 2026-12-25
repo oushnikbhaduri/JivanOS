@@ -13,8 +13,8 @@ android {
         applicationId = "com.oushnikbhaduri.jivanos"
         minSdk = 31
         targetSdk = 37
-        versionCode = 11
-        versionName = "1.3.0"
+        versionCode = 13
+        versionName = "1.5.0"
     }
 
     // The release key lives outside the repository and reaches the build through the environment.
@@ -68,6 +68,7 @@ kotlin {
     compilerOptions {
         optIn.add("androidx.compose.material3.ExperimentalMaterial3Api")
         optIn.add("androidx.compose.foundation.layout.ExperimentalLayoutApi")
+        optIn.add("androidx.compose.animation.ExperimentalSharedTransitionApi")
     }
 }
 

@@ -1,7 +1,7 @@
 package com.oushnikbhaduri.jivanos.ui.projects
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -11,16 +11,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -39,10 +37,15 @@ import com.oushnikbhaduri.jivanos.ui.DateField
 import com.oushnikbhaduri.jivanos.ui.DiscardDialog
 import com.oushnikbhaduri.jivanos.ui.EditorHeader
 import com.oushnikbhaduri.jivanos.ui.EmptyNote
+import com.oushnikbhaduri.jivanos.ui.GrowBar
+import com.oushnikbhaduri.jivanos.ui.JivanCard
 import com.oushnikbhaduri.jivanos.ui.Messenger
 import com.oushnikbhaduri.jivanos.ui.SectionLabel
 import com.oushnikbhaduri.jivanos.ui.TaskCard
 import com.oushnikbhaduri.jivanos.ui.TextInput
+import com.oushnikbhaduri.jivanos.ui.opensPage
+import com.oushnikbhaduri.jivanos.ui.theme.Area
+import com.oushnikbhaduri.jivanos.ui.theme.LocalLook
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.flow.SharingStarted
@@ -108,19 +111,17 @@ fun ProjectsScreen(
                 else EmptyNote("No projects yet", "Group tasks that lead to one result, such as a semester paper.")
             }
             shown.forEach { project ->
-                Card(
-                    onClick = { onOpen(project) },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                ) {
-                    Column(Modifier.padding(16.dp)) {
+                val colors = LocalLook.current.area(Area.of(project.name))
+                val own = tasks.filter { it.projectId == project.id }
+                JivanCard(Modifier.opensPage("project-${project.id}").fillMaxWidth(), { onOpen(project) }) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(project.name, style = MaterialTheme.typography.titleMedium)
                         Text(
                             project.subtitle(tasks, today),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (own.isNotEmpty()) GrowBar(own.count { it.isDone }.toFloat() / own.size, colors.ink, colors.soft)
                     }
                 }
             }
@@ -143,7 +144,7 @@ fun ProjectScreen(
     details: @Composable () -> Unit = {},
 ) {
     var title by rememberSaveable { mutableStateOf("") }
-    Column {
+    Column(Modifier.opensPage("project-${project.id}").fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         EditorHeader(project.name, onClose) {
             val archived = project.archivedAt != null
             ActionIcon(R.drawable.ic_edit, "Edit project", onEdit)

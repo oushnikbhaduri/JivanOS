@@ -2,9 +2,9 @@
 
 > **Document Focus:** System purpose, structure, invariants and constraints  
 > **Authority:** Project owner  
-> **Current Version:** `v1.9.0`  
-> **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0013`](docs/changes/CR-2026-0013-v1.3-in-app-updates.md)  
+> **Current Version:** `v1.11.0`  
+> **Last Updated:** `2026-12-25`  
+> **Associated CR:** [`CR-2026-0015`](docs/changes/CR-2026-0015-v1.5-nidra.md)  
 > **Status:** `Proposed`  
 
 This is the highest technical authority in the repository. It becomes binding when the owner merges it.
@@ -35,7 +35,7 @@ flowchart TD
     REPO --> BACKUP["Backup file chosen by the user"]
 ```
 
-Status: `Implemented` for the foundation, Karya, Calendar, Abhyasa, Dhyana, Sanyam, Sankalpa and Atmachintan. The app starts as one Gradle module with packages for `domain`, `data` and `ui`.
+Status: `Implemented` for the foundation, Karya, Calendar, Abhyasa, Dhyana, Sanyam, Sankalpa, Atmachintan and Nidra. The app starts as one Gradle module with packages for `domain`, `data` and `ui`.
 
 The domain package has no Android imports, so a later desktop version could reuse it.
 
@@ -50,6 +50,7 @@ The domain package has no Android imports, so a later desktop version could reus
 | Sanyam | Screen time and limits | v0.5 |
 | Sankalpa | Goals and milestones | v0.6 |
 | Atmachintan | Reflection and summaries | v0.7 |
+| Nidra | Sleep | v1.5 |
 
 Home combines what these modules expose. It owns no data.
 
@@ -82,7 +83,13 @@ Domain rules, storage, migrations and backups have automated tests. Reminders, t
 
 ## 8. Design
 
-The interface is warm, clear and quiet. Accessibility and Undo are requirements, not polish. Rule 09 holds the details.
+The interface is modern, clear and quiet. Accessibility and Undo are requirements, not polish. Rule 09 holds the details.
+
+- The owner chooses a colour theme, light or dark. Every theme meets the same contrast rules.
+- Each area, such as tasks or habits, has its own colour. Colour is never the only sign.
+- Four main pages sit in the bottom bar. Everything else is in the left menu, which can grow.
+- Movement never delays data and can be reduced.
+- All text is in English script.
 
 ## 9. Future sync
 
@@ -105,3 +112,5 @@ Sync through a personal server is planned for v2.0 and needs its own decisions. 
 | `v1.7.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0010 | Recorded encrypted backup. |
 | `v1.8.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0012 | Recorded the limits of app blocking. |
 | `v1.9.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0013 | Allowed internet access only for app updates. |
+| `v1.10.0` | 2026-12-25 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0014 | Replaced the one fixed colour set with themes, added the left menu and set English script only. |
+| `v1.11.0` | 2026-12-25 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0015 | Recorded Nidra. |

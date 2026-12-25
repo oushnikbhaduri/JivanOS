@@ -2,9 +2,9 @@
 
 > **Document Focus:** Behaviour of tasks in v0.1  
 > **Authority:** [`sad.md`](../../../sad.md) Section 4  
-> **Current Version:** `v1.4.0`  
-> **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0011`](../../changes/CR-2026-0011-v1.1-smart-planning.md)  
+> **Current Version:** `v1.5.0`  
+> **Last Updated:** `2026-12-25`  
+> **Associated CR:** [`CR-2026-0014`](../../changes/CR-2026-0014-v1.4-redesign.md)  
 > **Status:** `Active`  
 
 Karya captures, organises and completes tasks. Projects, repetition, time blocks and dependencies come in later versions.
@@ -57,12 +57,15 @@ Overdue tasks come first in Today, then higher priority. Lists update when the d
 - **KR-17:** Create, edit, archive and delete projects with a name, description, dates and status. A task can belong to one project.
 - **KR-18:** Archiving or deleting a project never changes its tasks.
 - **KR-19:** Show focused time beside the estimate.
+- **KR-20:** Mark a task as **Doing**, on the board or its page. Finishing keeps the mark, so Undo returns to Doing. The next day of a repeating task starts again at To do.
+- **KR-21:** Show tasks as a list or as a board with To do, Doing and Done. Done holds the last 7 days. Every move offers Undo and needs no dragging.
+- **KR-22:** Quick capture can set an existing category, shown as an area with its own colour.
 
 Completing a task that does not repeat leaves its subtasks unchanged.
 
 ## 4. Home
 
-Home shows the date, quick capture, the next activity, what is later today, today's tasks, and small counts for today, done today and inbox.
+Home shows a greeting, how many of today's tasks are done, overdue tasks, the way into focus, today's intention, the next activity, today's tasks, what is later today, today's habits, active projects and the progress of each area over 30 days. Quick capture is the **+** in the bottom bar.
 
 ### Smart planning (v1.1)
 
@@ -82,3 +85,4 @@ Home shows the date, quick capture, the next activity, what is later today, toda
 | `v1.2.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0005 | Added repeating tasks. |
 | `v1.3.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0006 | Added projects and focused time. |
 | `v1.4.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0011 | Added waiting tasks and more repeats. |
+| `v1.5.0` | 2026-12-25 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0014 | Added the board, the Doing state and the new Home. |

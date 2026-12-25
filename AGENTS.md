@@ -4,7 +4,7 @@ Every AI agent and human contributor starts here.
 
 ## 1. Project identity
 
-- **Name:** JivanOS (जीवनOS)
+- **Name:** JivanOS
 - **What it is:** an offline-first Android app for managing one person's tasks, time, habits, focus, screen time, goals and reflection
 - **Owner and only target user:** Oushnik Bhaduri (@oushnikbhaduri). Others may use the app, but needs are judged by his use.
 - **Technology:** native Android in Kotlin, for phones first

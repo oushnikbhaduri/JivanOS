@@ -9,7 +9,7 @@ import org.junit.Test
 
 class BackupCodecTest {
     private val task = TaskEntity(
-        id = "t1", title = "गणित \"practice\"", notes = "line 1\nline 2", priority = Priority.HIGH,
+        id = "t1", title = "Café ✓ \"practice\"", notes = "line 1\nline 2", priority = Priority.HIGH,
         category = "College", tags = listOf("maths", "a,b"), startDate = null, dueDate = "2026-12-31",
         estimateMinutes = 60, completedAt = null, archivedAt = null, createdAt = 1, updatedAt = 2, deletedAt = null,
     )

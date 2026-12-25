@@ -4,6 +4,12 @@ Based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (CR-2026-0014)
+
+- Board with To do, Doing and Done
+- New Home with progress, projects and areas
+- Area choice in quick capture
+
 ### Added (CR-2026-0011)
 
 - Tasks that wait for other tasks

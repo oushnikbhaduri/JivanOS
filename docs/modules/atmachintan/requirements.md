@@ -2,15 +2,16 @@
 
 > **Document Focus:** Behaviour of Atmachintan  
 > **Authority:** [`sad.md`](../../../sad.md) Section 4  
-> **Current Version:** `v1.0.1`  
-> **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0009`](../../changes/CR-2026-0009-v0.7-atmachintan.md)  
+> **Current Version:** `v1.1.0`  
+> **Last Updated:** `2026-12-25`  
+> **Associated CR:** [`CR-2026-0015`](../../changes/CR-2026-0015-v1.5-nidra.md)  
 > **Status:** `Active`  
 
 Atmachintan gives space to reflect and shows honest summaries.
 
 ## 1. Rules
 
+- **AT-0:** Once nights are recorded, the summary shows the average sleep and how many days are missing.
 - **AT-1:** Write one morning intention each day. Home shows it.
 - **AT-2:** Answer optional evening prompts: what went well, what was hard, and what comes next.
 - **AT-3:** Write any number of journal entries with a day and tags, and search them.
@@ -34,3 +35,4 @@ AI-written insights and mood scoring.
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0009 | Initial proposal. |
 | `v1.0.1` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0009 | Marked active after authorization and implementation. |
+| `v1.1.0` | 2026-12-25 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0015 | Added sleep to the summary. |

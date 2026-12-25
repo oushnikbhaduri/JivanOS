@@ -28,6 +28,7 @@ class ReminderScheduler(
     private val tasks: TaskRepository,
     private val habits: HabitRepository,
     private val reflections: ReflectionRepository,
+    private val asleep: suspend () -> Boolean = { false },
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val state = context.getSharedPreferences("reminders", Context.MODE_PRIVATE)
@@ -65,6 +66,7 @@ class ReminderScheduler(
             tasks = tasks.observeTasks().first(),
             habits = habits.observeHabits().first(),
             reflections = reflections.observeReflections().first(),
+            asleep = asleep(),
         ),
         day,
         zone,

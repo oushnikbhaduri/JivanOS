@@ -16,9 +16,13 @@ import com.oushnikbhaduri.jivanos.data.FocusRepository
 import com.oushnikbhaduri.jivanos.data.GoalRepository
 import com.oushnikbhaduri.jivanos.data.HabitRepository
 import com.oushnikbhaduri.jivanos.data.JivanDatabase
+import com.oushnikbhaduri.jivanos.data.NightRepository
 import com.oushnikbhaduri.jivanos.data.PlanningRepository
+import com.oushnikbhaduri.jivanos.data.ProfileRepository
 import com.oushnikbhaduri.jivanos.data.ProjectRepository
 import com.oushnikbhaduri.jivanos.data.ReflectionRepository
+import com.oushnikbhaduri.jivanos.data.SleepSettings
+import com.oushnikbhaduri.jivanos.data.SleepStore
 import com.oushnikbhaduri.jivanos.data.TaskRepository
 import com.oushnikbhaduri.jivanos.data.UsageRepository
 import com.oushnikbhaduri.jivanos.domain.AppVersion
@@ -26,6 +30,8 @@ import com.oushnikbhaduri.jivanos.reminders.FocusAlarms
 import com.oushnikbhaduri.jivanos.reminders.Notifier
 import com.oushnikbhaduri.jivanos.reminders.ReminderScheduler
 import com.oushnikbhaduri.jivanos.ui.Messenger
+import com.oushnikbhaduri.jivanos.ui.theme.LookSettings
+import com.oushnikbhaduri.jivanos.ui.theme.LookStore
 import com.oushnikbhaduri.jivanos.updates.ApkInstaller
 import com.oushnikbhaduri.jivanos.updates.GitHubReleases
 import com.oushnikbhaduri.jivanos.updates.Updater
@@ -66,6 +72,10 @@ class AppContainer(private val context: Context, val vault: PasswordVault) {
     val backups = BackupRepository(database.backupDao())
     val habits = HabitRepository(database.habitDao())
     val projects = ProjectRepository(database.projectDao())
+    val profile = ProfileRepository(database.profileDao())
+    val nights = NightRepository(database.nightDao())
+    val sleep = SleepStore(context)
+    val look = LookStore(context)
     val goals = GoalRepository(database.goalDao())
     val reflections = ReflectionRepository(database.reflectionDao())
     val focus = FocusRepository(database.focusDao())
@@ -74,7 +84,7 @@ class AppContainer(private val context: Context, val vault: PasswordVault) {
     val usageAlarms = UsageAlarms(context, notifier, usage)
     val blocks = BlockRepository(database.blockDao())
     val blocker = AppBlocker(context, blocks, usage, focus)
-    val reminders = ReminderScheduler(context, notifier, calendar, tasks, habits, reflections)
+    val reminders = ReminderScheduler(context, notifier, calendar, tasks, habits, reflections, nights::isAsleep)
     val focusAlarms = FocusAlarms(context, notifier, focus)
     val autoBackup = AutoBackup(context, backups, vault, notifier) { DocumentFolder(context.contentResolver, Uri.parse(it)) }
     val messenger = Messenger()
@@ -92,12 +102,14 @@ class AppContainer(private val context: Context, val vault: PasswordVault) {
         blocker.setEnabled(false)
         autoBackup.setFolder(null)
         updater.setAutomatic(true)
+        look.set(LookSettings())
+        sleep.set(SleepSettings())
         context.contentResolver.persistedUriPermissions.forEach {
             context.contentResolver.releasePersistableUriPermission(
                 it.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
             )
         }
-        listOf("reminders", "focus", "usage", "auto-backup", "blocking", "updates").forEach { name ->
+        listOf("reminders", "focus", "usage", "auto-backup", "blocking", "updates", LookStore.NAME, SleepStore.NAME).forEach { name ->
             context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
         }
         notifier.clear()
@@ -118,6 +130,7 @@ class AppContainer(private val context: Context, val vault: PasswordVault) {
             calendar.observeReminders(),
             habits.observeHabits(),
             reflections.observeReflections(),
+            nights.observeNights(),
         )
             .debounce(300)
             .onEach { reminders.check() }

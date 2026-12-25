@@ -41,6 +41,7 @@ data class TaskDraft(
     val recurrence: Recurrence? = null,
     val projectId: String? = null,
     val waitsFor: Set<String> = emptySet(),
+    val doing: Boolean = false,
 ) : Serializable {
     val problem: String?
         get() = when {
@@ -90,6 +91,7 @@ data class TaskDraft(
         estimateMinutes = estimate.toIntOrNull(),
         subtasks = subtasks.map { it.copy(title = it.title.trim()) },
         projectId = projectId,
+        doingAt = if (doing) task.doingAt ?: System.currentTimeMillis() else null,
     )
 }
 
@@ -107,6 +109,7 @@ fun Task.toDraft(reminderTime: LocalTime? = null) = TaskDraft(
     recurrence = recurrence,
     projectId = projectId,
     waitsFor = waitsFor,
+    doing = doingAt != null,
 )
 
 data class EditorState(

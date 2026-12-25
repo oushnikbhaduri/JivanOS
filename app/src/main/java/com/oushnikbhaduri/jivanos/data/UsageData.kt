@@ -9,6 +9,7 @@ import androidx.room.Upsert
 import com.oushnikbhaduri.jivanos.domain.AppLimit
 import com.oushnikbhaduri.jivanos.domain.AppUsage
 import com.oushnikbhaduri.jivanos.domain.UsageEvent
+import com.oushnikbhaduri.jivanos.domain.longestQuiet
 import com.oushnikbhaduri.jivanos.domain.openApp
 import com.oushnikbhaduri.jivanos.domain.timePerApp
 import com.oushnikbhaduri.jivanos.domain.toLocal
@@ -127,6 +128,10 @@ class UsageRepository(
 
     /** The app on screen, from the last few seconds of events and what was open [before]. */
     fun openApp(before: String?, since: Long): String? = source.events(since, now()).openApp(before)
+
+    /** The longest time without the phone, or null without access or a clear answer. Used by Nidra. */
+    fun longestQuiet(from: Long, until: Long): LongRange? =
+        if (source.hasAccess()) source.events(from, until).longestQuiet(from, until) else null
 
     fun usedToday(app: String): Long {
         val time = now()

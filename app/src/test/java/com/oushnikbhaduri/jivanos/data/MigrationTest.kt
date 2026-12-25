@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.oushnikbhaduri.jivanos.domain.Night
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -12,6 +13,9 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -112,6 +116,51 @@ class MigrationTest {
         }
         val database = Room.databaseBuilder(context, JivanDatabase::class.java, "eight.db").build()
         assertEquals("b", BackupRepository(database.backupDao()).createBackup().taskLinks.single().dependsOnId)
+        database.close()
+    }
+
+    @Test
+    fun `tasks from version 9 survive the upgrade and are not begun`() = runBlocking {
+        createOldDatabase(9, "nine.db") {
+            it.execSQL(
+                "INSERT INTO tasks VALUES ('t', 'Essay', 'Notes', 'HIGH', 'College', '[]', NULL, '2026-12-31', 45, " +
+                    "NULL, NULL, 1, 2, NULL, NULL, NULL, NULL)",
+            )
+        }
+        val database = Room.databaseBuilder(context, JivanDatabase::class.java, "nine.db").build()
+        val task = TaskRepository(database.taskDao()).find("t")!!
+        assertEquals("Essay", task.title)
+        assertEquals(false, task.isDoing)
+        val profile = ProfileRepository(database.profileDao())
+        profile.setName(" Asha ")
+        profile.setName("Asha Roy")
+        assertEquals("Asha Roy", BackupRepository(database.backupDao()).createBackup().profile.single().name)
+        database.close()
+    }
+
+    @Test
+    fun `a doing task from version 10 survives the upgrade and nights can be saved`() = runBlocking {
+        createOldDatabase(10, "ten.db") {
+            it.execSQL("INSERT INTO profile VALUES ('p', 'Asha', 1, 2, NULL)")
+            it.execSQL(
+                "INSERT INTO tasks VALUES ('t', 'Essay', '', 'HIGH', NULL, '[]', NULL, NULL, NULL, " +
+                    "NULL, NULL, 1, 2, NULL, NULL, NULL, NULL, 7)",
+            )
+        }
+        val database = Room.databaseBuilder(context, JivanDatabase::class.java, "ten.db").build()
+        assertEquals(7L, TaskRepository(database.taskDao()).find("t")!!.doingAt)
+        var time = 1_000_000_000L
+        val nights = NightRepository(database.nightDao()) { time }
+        val night = nights.goToBed()!!
+        assertNull(nights.goToBed())
+        time += 8 * 3_600_000L
+        assertNull(nights.save(night.copy(upAt = time)))
+        assertNotNull(nights.save(Night("other", night.bedAt + 1, time - 1)))
+        val backup = BackupRepository(database.backupDao()).createBackup()
+        assertEquals(listOf(time), backup.nights.map { it.upAt })
+        assertEquals(backup, BackupCodec.decode(BackupCodec.encode(backup)))
+        val overlap = backup.nights + backup.nights.single().copy(id = "copy")
+        assertThrows(BackupException::class.java) { BackupCodec.decode(BackupCodec.encode(backup.copy(nights = overlap))) }
         database.close()
     }
 

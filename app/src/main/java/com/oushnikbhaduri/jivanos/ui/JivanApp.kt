@@ -1,50 +1,75 @@
 package com.oushnikbhaduri.jivanos.ui
 
 import android.Manifest
+import android.app.Activity
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.oushnikbhaduri.jivanos.AppContainer
-import com.oushnikbhaduri.jivanos.R
 import com.oushnikbhaduri.jivanos.backup.AutoBackup
 import com.oushnikbhaduri.jivanos.domain.AgendaItem
 import com.oushnikbhaduri.jivanos.domain.AgendaKind
@@ -88,14 +113,18 @@ import com.oushnikbhaduri.jivanos.ui.reflection.EntryViewModel
 import com.oushnikbhaduri.jivanos.ui.reflection.InsightsScreen
 import com.oushnikbhaduri.jivanos.ui.reflection.JournalScreen
 import com.oushnikbhaduri.jivanos.ui.reflection.ReflectionViewModel
+import com.oushnikbhaduri.jivanos.ui.sleep.NightScreen
+import com.oushnikbhaduri.jivanos.ui.sleep.SleepScreen
+import com.oushnikbhaduri.jivanos.ui.sleep.SleepViewModel
 import com.oushnikbhaduri.jivanos.ui.tasks.HomeScreen
 import com.oushnikbhaduri.jivanos.ui.tasks.KaryaScreen
 import com.oushnikbhaduri.jivanos.ui.tasks.QuickCaptureSheet
 import com.oushnikbhaduri.jivanos.ui.tasks.TaskEditorScreen
 import com.oushnikbhaduri.jivanos.ui.tasks.TaskEditorViewModel
 import com.oushnikbhaduri.jivanos.ui.tasks.TasksViewModel
-import com.oushnikbhaduri.jivanos.ui.theme.Ivory
-import com.oushnikbhaduri.jivanos.ui.theme.Maroon
+import com.oushnikbhaduri.jivanos.ui.theme.LocalLessMotion
+import com.oushnikbhaduri.jivanos.ui.theme.LocalLook
+import com.oushnikbhaduri.jivanos.ui.theme.Motion
 import com.oushnikbhaduri.jivanos.ui.updates.UpdateDialog
 import com.oushnikbhaduri.jivanos.ui.updates.UpdatePanel
 import com.oushnikbhaduri.jivanos.ui.updates.openInstallSettings
@@ -103,6 +132,10 @@ import com.oushnikbhaduri.jivanos.ui.usage.BlockingScreen
 import com.oushnikbhaduri.jivanos.ui.usage.BlockingViewModel
 import com.oushnikbhaduri.jivanos.ui.usage.UsageScreen
 import com.oushnikbhaduri.jivanos.ui.usage.UsageViewModel
+import com.oushnikbhaduri.jivanos.ui.you.AppearanceScreen
+import com.oushnikbhaduri.jivanos.ui.you.ProfileFigures
+import com.oushnikbhaduri.jivanos.ui.you.ProfileScreen
+import com.oushnikbhaduri.jivanos.ui.you.SettingsScreen
 import com.oushnikbhaduri.jivanos.usage.BlockingService
 import com.oushnikbhaduri.jivanos.usage.UsageAlarms
 import java.time.LocalDate
@@ -110,14 +143,6 @@ import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-
-private enum class Tab(val route: String, val label: String, val icon: Int) {
-    HOME("home", "Home", R.drawable.ic_home),
-    KARYA("karya", "Karya", R.drawable.ic_karya),
-    CALENDAR("calendar", "Calendar", R.drawable.ic_calendar),
-    HABITS("habits", "Habits", R.drawable.ic_habits),
-    INSIGHTS("insights", "Insights", R.drawable.ic_insights),
-}
 
 /** Asks the app to open what a tapped notification is about. [target] can be any text. */
 data class OpenRequest(val target: String, val id: String)
@@ -138,6 +163,10 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
         ReflectionViewModel(container.reflections, container.calendar, container.messenger)
     }
     val reflection by reflectionViewModel.state.collectAsStateWithLifecycle()
+    val sleepViewModel = viewModel {
+        SleepViewModel(container.nights, container.usage, container.sleep, container.calendar, container.messenger)
+    }
+    val sleep by sleepViewModel.state.collectAsStateWithLifecycle()
     val goalsViewModel = viewModel { GoalsViewModel(container.goals, container.messenger) }
     val goals by goalsViewModel.goals.collectAsStateWithLifecycle()
     val projectsViewModel = viewModel { ProjectsViewModel(container.projects, container.messenger) }
@@ -165,7 +194,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
         onPauseOrDispose {}
     }
     // Only here, so an update never interrupts writing.
-    if (update.shows && (route == Tab.HOME.route || route == "backup")) {
+    if (update.shows && (route == Tab.HOME.route || route == "updates")) {
         val context = LocalContext.current
         UpdateDialog(
             update, container.updater::update, container.updater::postpone, container.updater::cancel,
@@ -200,6 +229,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
             ReminderOwner.TASK.name -> openTask(target.id)
             ReminderOwner.HABIT.name -> openHabit(target.id)
             ReminderOwner.REFLECTION.name -> open("day/${LocalDate.now()}")
+            ReminderOwner.SLEEP.name -> open(MenuItem.SLEEP.route)
             FocusAlarms.TARGET -> openFocus()
             UsageAlarms.TARGET -> open("usage")
             AutoBackup.TARGET -> open("backup")
@@ -207,35 +237,53 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
         }
     }
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
-        bottomBar = {
-            if (Tab.entries.any { it.route == route }) {
-                TabBar(route) { tab ->
-                    navigation.navigate(tab.route) {
-                        popUpTo(navigation.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
+    val density = LocalDensity.current.density
+    val name by remember { container.profile.name }.collectAsStateWithLifecycle("")
+    val menu = rememberDrawerState(DrawerValue.Closed)
+    val less = LocalLessMotion.current
+    val tab = Tab.entries.find { it.route == route }
+    fun openMenu() {
+        scope.launch { if (less) menu.snapTo(DrawerValue.Open) else menu.open() }
+    }
+
+    BackHandler(menu.isOpen) { scope.launch { menu.close() } }
+    val focusing = route == "focus/{taskId}" && (focus.active != null || focus.onBreak != null)
+    BarIcons(light = LocalLook.current.dark || menu.targetValue == DrawerValue.Open || focusing)
+
+    ModalNavigationDrawer(
+        drawerState = menu,
+        gesturesEnabled = tab != null || menu.isOpen,
+        drawerContent = {
+            ModalDrawerSheet(
+                drawerContainerColor = MaterialTheme.colorScheme.surface,
+                drawerShape = RoundedCornerShape(topEnd = 32.dp, bottomEnd = 32.dp),
+                windowInsets = WindowInsets(0),
+                modifier = Modifier.width(320.dp).padding(end = 24.dp),
+            ) {
+                // Left out while closed, so a screen reader never finds a hidden menu.
+                val shown by remember { derivedStateOf { menu.isOpen || menu.isAnimationRunning || menu.currentOffset > -290 * density } }
+                if (shown) {
+                    SideMenu(name) { target ->
+                        scope.launch { if (less) menu.snapTo(DrawerValue.Closed) else menu.close() }
+                        open(if (target == MenuItem.REFLECTION.route) "day/${tasks.today}" else target)
                     }
                 }
             }
         },
-        floatingActionButton = {
-            when (route) {
-                Tab.HOME.route, Tab.KARYA.route -> AddButton("New task") { capturing = true }
-                Tab.CALENDAR.route -> AddButton("New event") { openPlan("new-event", calendarDay.toString()) }
-                Tab.HABITS.route -> AddButton("New habit") {
-                    navigation.navigate("habit-editor/new") { launchSingleTop = true }
-                }
-            }
-        },
-    ) { padding ->
-        NavHost(
-            navController = navigation,
-            startDestination = Tab.HOME.route,
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
-        ) {
-            composable(Tab.HOME.route) {
+    ) {
+        Backdrop {
+            SharedTransitionLayout(Modifier.fillMaxSize()) {
+                CompositionLocalProvider(LocalSharing provides this, LocalOpenMenu provides ::openMenu) {
+                    NavHost(
+                        navController = navigation,
+                        startDestination = Tab.HOME.route,
+                        modifier = Modifier.fillMaxSize(),
+                        enterTransition = { if (less) EnterTransition.None else pageEnter() },
+                        exitTransition = { if (less) ExitTransition.None else fadeOut(tween(Motion.QUICK)) },
+                        popEnterTransition = { if (less) EnterTransition.None else fadeIn(tween(Motion.NORMAL)) },
+                        popExitTransition = { if (less) ExitTransition.None else pageLeave() },
+                    ) {
+            page(Tab.HOME.route) {
                 HomeScreen(
                     state = tasks,
                     calendar = calendar,
@@ -250,14 +298,21 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onDefer = tasksViewModel::defer,
                     onDoneChange = tasksViewModel::setDone,
                     onOpenTask = { openTask(it.id) },
-                    onOpenGoals = { open("goals") },
-                    onOpenData = { navigation.navigate("backup") { launchSingleTop = true } },
+                    name = name,
+                    projects = projects,
+                    onOpenProject = { open("project/${it.id}") },
+                    sleep = sleep,
+                    onOpenSleep = { open(MenuItem.SLEEP.route) },
+                    onOpenInsights = { open(MenuItem.INSIGHTS.route) },
                 )
             }
-            composable(Tab.KARYA.route) {
-                KaryaScreen(tasks, tasksViewModel::setDone, { openTask(it.id) }, tasksViewModel::defer) { open("projects") }
+            page(Tab.KARYA.route) {
+                KaryaScreen(
+                    tasks, tasksViewModel::setDone, { openTask(it.id) }, tasksViewModel::defer, tasksViewModel::move,
+                    onOpenProjects = { open("projects") },
+                )
             }
-            composable("focus/{taskId}") { entry ->
+            page("focus/{taskId}", wide = true) { entry ->
                 FocusScreen(
                     state = focus,
                     today = tasks.today,
@@ -269,7 +324,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onClose = { navigation.popBackStack("focus/{taskId}", inclusive = true) },
                 )
             }
-            composable("goals") {
+            page("goals") {
                 GoalsScreen(
                     goals, sources, tasks.today,
                     onOpen = { open("goal/${it.id}") },
@@ -277,7 +332,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onClose = { navigation.popBackStack("goals", inclusive = true) },
                 )
             }
-            composable("goal/{goalId}") { entry ->
+            page("goal/{goalId}") { entry ->
                 val goal = goals.find { it.id == entry.arguments?.getString("goalId") }
                 val close: () -> Unit = { navigation.popBackStack("goal/{goalId}", inclusive = true) }
                 if (goal != null) {
@@ -295,12 +350,12 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     )
                 }
             }
-            composable("goal-editor/{goalId}") { entry ->
+            page("goal-editor/{goalId}") { entry ->
                 val goal = goals.find { it.id == entry.arguments?.getString("goalId") }
                 val close: () -> Unit = { navigation.popBackStack("goal-editor/{goalId}", inclusive = true) }
                 GoalEditorScreen(goal, tasks.today, { goalsViewModel.save(it, close) }, close)
             }
-            composable("projects") {
+            page("projects") {
                 ProjectsScreen(
                     projects, tasks.tasks, tasks.today,
                     onOpen = { open("project/${it.id}") },
@@ -308,7 +363,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onClose = { navigation.popBackStack("projects", inclusive = true) },
                 )
             }
-            composable("project/{projectId}") { entry ->
+            page("project/{projectId}") { entry ->
                 val project = projects.find { it.id == entry.arguments?.getString("projectId") }
                 val close: () -> Unit = { navigation.popBackStack("project/{projectId}", inclusive = true) }
                 if (project != null) {
@@ -328,19 +383,19 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     )
                 }
             }
-            composable("project-editor/{projectId}") { entry ->
+            page("project-editor/{projectId}") { entry ->
                 val project = projects.find { it.id == entry.arguments?.getString("projectId") }
                 val close: () -> Unit = { navigation.popBackStack("project-editor/{projectId}", inclusive = true) }
                 ProjectEditorScreen(project, tasks.today, { projectsViewModel.save(it, close) }, close)
             }
-            composable(Tab.CALENDAR.route) {
+            page(Tab.CALENDAR.route) {
                 CalendarScreen(
                     calendar, calendarDay, { calendarDay = it }, openItem, calendarViewModel::moveBlock,
                     onOpenPlanning = { open("planning") },
                     onOpenReminders = { open("reminders") },
                 )
             }
-            composable("planning") {
+            page("planning") {
                 val planning = viewModel {
                     PlanningViewModel(container.planning, container.calendar, container.messenger)
                 }
@@ -349,7 +404,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     navigation.popBackStack("planning", inclusive = true)
                 }
             }
-            composable("reminders") {
+            page("reminders") {
                 var allowed by remember { mutableStateOf(container.notifier.allowed()) }
                 LifecycleResumeEffect(Unit) {
                     allowed = container.notifier.allowed()
@@ -364,7 +419,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onClose = { navigation.popBackStack("reminders", inclusive = true) },
                 )
             }
-            composable("plan/{kind}/{id}/{day}") { entry ->
+            page("plan/{kind}/{id}/{day}") { entry ->
                 val arguments = entry.arguments
                 val target = planTarget(
                     arguments?.getString("kind"),
@@ -392,7 +447,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onClose = close,
                 )
             }
-            composable(Tab.HABITS.route) {
+            page(Tab.HABITS.route) {
                 HabitsScreen(
                     state = habits,
                     today = tasks.today,
@@ -400,7 +455,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onOpen = { openHabit(it.id) },
                 )
             }
-            composable("habit/{habitId}") { entry ->
+            page("habit/{habitId}") { entry ->
                 val habitId = entry.arguments?.getString("habitId")
                 val close: () -> Unit = { navigation.popBackStack("habit/{habitId}", inclusive = true) }
                 val habit = habits.habits.find { it.id == habitId }
@@ -419,7 +474,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     )
                 }
             }
-            composable("habit-editor/{habitId}") { entry ->
+            page("habit-editor/{habitId}") { entry ->
                 val habitId = entry.arguments?.getString("habitId")?.takeIf { it != "new" }
                 val editor = viewModel {
                     HabitEditorViewModel(
@@ -437,25 +492,26 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onClose = close,
                 )
             }
-            composable(Tab.INSIGHTS.route) {
+            page(MenuItem.INSIGHTS.route) {
                 val blocks by remember { container.calendar.observeBlocks() }.collectAsStateWithLifecycle(emptyList())
                 val used by remember { container.usage.observeUsage() }.collectAsStateWithLifecycle(emptyList())
                 InsightsScreen(
                     today = tasks.today,
                     now = focus.now,
-                    source = remember(tasks, habits, focus.sessions, blocks, used, reflection) {
+                    source = remember(tasks, habits, focus.sessions, blocks, used, reflection, sleep.nights) {
                         SummarySource(
                             tasks.tasks, tasks.occurrences, habits.habits, focus.sessions, blocks, used,
-                            reflection.reflections,
+                            reflection.reflections, sleep.nights,
                         )
                     },
                     onOpenDay = { open("day/${tasks.today}") },
                     onOpenJournal = { open("journal") },
                     onOpenUsage = { open("usage") },
+                    onClose = { navigation.popBackStack(MenuItem.INSIGHTS.route, inclusive = true) },
                     onOpenLine = { if (it.type == LinkType.HABIT) openHabit(it.itemId) else openTask(it.itemId) },
                 )
             }
-            composable("day/{day}") { entry ->
+            page("day/{day}") { entry ->
                 val day = LocalDate.parse(entry.arguments?.getString("day") ?: tasks.today.toString())
                 val editor = viewModel { DayViewModel(day, container.reflections, container.scope) }
                 val draft by editor.draft.collectAsStateWithLifecycle()
@@ -474,7 +530,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onClose = close,
                 )
             }
-            composable("journal") {
+            page("journal") {
                 JournalScreen(
                     reflection.entries, tasks.today,
                     onOpen = { open("entry/${it.id}") },
@@ -482,7 +538,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onClose = { navigation.popBackStack("journal", inclusive = true) },
                 )
             }
-            composable("entry/{entryId}") { entry ->
+            page("entry/{entryId}") { entry ->
                 val entryId = entry.arguments?.getString("entryId").orEmpty()
                 val editor = viewModel { EntryViewModel(entryId, tasks.today, container.reflections, container.scope) }
                 val draft by editor.draft.collectAsStateWithLifecycle()
@@ -496,7 +552,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onClose = close,
                 )
             }
-            composable("blocking") {
+            page("blocking") {
                 val context = LocalContext.current.applicationContext
                 val blocking = viewModel {
                     BlockingViewModel(context, container.blocker, container.blocks, container.usage)
@@ -506,7 +562,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     navigation.popBackStack("blocking", inclusive = true)
                 }
             }
-            composable("usage") {
+            page("usage") {
                 val usageViewModel = viewModel { UsageViewModel(container.usage, container.messenger) }
                 val usage by usageViewModel.state.collectAsStateWithLifecycle()
                 UsageScreen(
@@ -519,7 +575,7 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onClose = { navigation.popBackStack("usage", inclusive = true) },
                 )
             }
-            composable("task/{taskId}") { entry ->
+            page("task/{taskId}") { entry ->
                 val taskId = entry.arguments?.getString("taskId").orEmpty()
                 val editor = viewModel {
                     TaskEditorViewModel(
@@ -554,7 +610,69 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                     onClose = close,
                 )
             }
-            composable("backup") {
+            page(MenuItem.SLEEP.route) {
+                val bedtime by sleepViewModel.reminder.collectAsStateWithLifecycle()
+                SleepScreen(
+                    sleep, bedtime, tasks.today, sleepViewModel,
+                    onEdit = { open("night/${it.id ?: "new"}/${it.bedAt ?: 0}/${it.upAt ?: 0}") },
+                    onReminder = {
+                        sleepViewModel.setReminder(it)
+                        if (it != null) askForNotifications()
+                    },
+                    onClose = { navigation.popBackStack(MenuItem.SLEEP.route, inclusive = true) },
+                )
+            }
+            page("night/{id}/{bed}/{up}") { entry ->
+                val values = entry.arguments
+                val night = sleep.nights.find { it.id == values?.getString("id") }
+                val bed = values?.getString("bed")?.toLongOrNull() ?: 0
+                val up = values?.getString("up")?.toLongOrNull() ?: 0
+                val close: () -> Unit = { navigation.popBackStack("night/{id}/{bed}/{up}", inclusive = true) }
+                // Waits for the record, so a saved night is never opened as a new one.
+                if (night != null || values?.getString("id") == "new") {
+                    NightScreen(
+                        night, if (bed > 0 && up > bed) bed..up else null, sleep.nights, tasks.today,
+                        onSave = { sleepViewModel.save(it, close) },
+                        onDelete = {
+                            night?.let { sleepViewModel.delete(it) }
+                            close()
+                        },
+                        onClose = close,
+                    )
+                }
+            }
+            page("updates") {
+                Column {
+                    EditorHeader("Updates", { navigation.popBackStack("updates", inclusive = true) })
+                    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+                        UpdatePanel(update, container.updater::setAutomatic) { container.updater.check() }
+                    }
+                }
+            }
+            page("appearance") {
+                AppearanceScreen(container.look::set) { navigation.popBackStack("appearance", inclusive = true) }
+            }
+            page("profile") {
+                ProfileScreen(
+                    name, ProfileFigures(tasks, habits.habits, focus.sessions, reflection.reflections, focus.now),
+                    onSave = { container.scope.launch { container.profile.setName(it) } },
+                ) { navigation.popBackStack("profile", inclusive = true) }
+            }
+            page("settings") {
+                val reminders by reflectionViewModel.reminders.collectAsStateWithLifecycle()
+                SettingsScreen(
+                    reminders, update.automatic,
+                    onLook = container.look::set,
+                    onReminder = { which, time ->
+                        reflectionViewModel.setReminder(which, time)
+                        if (time != null) askForNotifications()
+                    },
+                    onAutomaticUpdates = container.updater::setAutomatic,
+                    onOpen = ::open,
+                    onClose = { navigation.popBackStack("settings", inclusive = true) },
+                )
+            }
+            page("backup") {
                 val files = LocalContext.current.applicationContext.contentResolver
                 val backup = viewModel {
                     BackupViewModel(
@@ -566,18 +684,52 @@ fun JivanApp(container: AppContainer, openRequest: MutableStateFlow<OpenRequest?
                 val auto by backup.autoState.collectAsStateWithLifecycle()
                 BackupScreen(
                     state, auto, tasks.today, backup,
-                    updates = { UpdatePanel(update, container.updater::setAutomatic) { container.updater.check() } },
                 ) { navigation.popBackStack("backup", inclusive = true) }
             }
+                    }
+                }
+            }
+            // Remembers the last main page while the bar slides away.
+            val last = remember { arrayOf(Tab.HOME) }
+            if (tab != null) last[0] = tab
+            AnimatedVisibility(
+                visible = tab != null,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = if (less) EnterTransition.None else slideInVertically(tween(Motion.NORMAL)) { it } + fadeIn(),
+                exit = if (less) ExitTransition.None else slideOutVertically(tween(Motion.NORMAL)) { it } + fadeOut(),
+            ) {
+                BottomBar(
+                    current = last[0],
+                    onSelect = { chosen ->
+                        navigation.navigate(chosen.route) {
+                            popUpTo(navigation.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    onAdd = {
+                        when (tab) {
+                            Tab.CALENDAR -> openPlan("new-event", calendarDay.toString())
+                            Tab.HABITS -> open("habit-editor/new")
+                            else -> capturing = true
+                        }
+                    },
+                )
+            }
+            SnackbarHost(
+                snackbar,
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = if (tab != null) 104.dp else 8.dp),
+            ) { Snackbar(it, shape = MaterialTheme.shapes.medium, actionColor = MaterialTheme.colorScheme.inversePrimary) }
         }
     }
 
     if (capturing) {
         QuickCaptureSheet(
             today = tasks.today,
-            onAdd = { title, due -> tasksViewModel.capture(title, due) {} },
-            onAddDetails = { title, due ->
-                tasksViewModel.capture(title, due) { task ->
+            categories = tasks.tasks.mapNotNull { it.category }.distinct().sorted(),
+            onAdd = { title, due, category -> tasksViewModel.capture(title, due, category = category) {} },
+            onAddDetails = { title, due, category ->
+                tasksViewModel.capture(title, due, category = category) { task ->
                     capturing = false
                     openTask(task.id)
                 }
@@ -612,44 +764,38 @@ private fun rememberNotificationRequest(container: AppContainer): () -> Unit {
     }
 }
 
+/** Dark or light clock and battery signs, to match what is behind them. */
 @Composable
-private fun AddButton(text: String, onClick: () -> Unit) {
-    ExtendedFloatingActionButton(
-        onClick = onClick,
-        // The button hides its text from screen readers, so the icon carries the name.
-        icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = text) },
-        text = { Text(text) },
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-    )
-}
-
-@Composable
-private fun TabBar(route: String?, onSelect: (Tab) -> Unit) {
-    NavigationBar(containerColor = Maroon) {
-        Tab.entries.forEach { tab ->
-            NavigationBarItem(
-                selected = tab.route == route,
-                onClick = { onSelect(tab) },
-                icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                label = { TabLabel(tab.label) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Maroon,
-                    indicatorColor = Ivory,
-                    selectedTextColor = Ivory,
-                    unselectedIconColor = Ivory,
-                    unselectedTextColor = Ivory,
-                ),
-            )
-        }
+private fun BarIcons(light: Boolean) {
+    val view = LocalView.current
+    SideEffect {
+        val window = (view.context as? Activity)?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !light
     }
 }
 
-/** Five names share one row, so they keep one size and every name stays whole. */
-@Composable
-private fun TabLabel(text: String) {
-    val density = LocalDensity.current
-    CompositionLocalProvider(
-        LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1f)),
-    ) { Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+/** One page. A [wide] page draws behind the system bars and keeps its own distance from them. */
+private fun NavGraphBuilder.page(route: String, wide: Boolean = false, content: @Composable (NavBackStackEntry) -> Unit) =
+    composable(route) { entry ->
+        CompositionLocalProvider(LocalPageScope provides this) {
+            Box(if (wide) Modifier.fillMaxSize() else Modifier.fillMaxSize().safeDrawingPadding()) { content(entry) }
+        }
+    }
+
+private typealias PageChange = AnimatedContentTransitionScope<NavBackStackEntry>
+
+/** Main pages slide the way they lie in the bar. A page that grows out of its card only fades. */
+private fun PageChange.pageEnter(): EnterTransition {
+    val from = Tab.entries.find { it.route == initialState.destination.route }
+    val to = Tab.entries.find { it.route == targetState.destination.route }
+    val side = if (from != null && to != null && to.slot < from.slot) -1 else 1
+    val fade = fadeIn(tween(Motion.NORMAL, delayMillis = 40))
+    return if (targetState.destination.route in growing) fade else fade + slideInHorizontally(tween(Motion.NORMAL)) { side * it / 7 }
 }
+
+private fun PageChange.pageLeave(): ExitTransition {
+    val fade = fadeOut(tween(Motion.QUICK))
+    return if (initialState.destination.route in growing) fade else fade + slideOutHorizontally(tween(Motion.NORMAL)) { it / 7 }
+}
+
+private val growing = setOf("task/{taskId}", "project/{projectId}", "goal/{goalId}", "habit/{habitId}")

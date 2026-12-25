@@ -8,14 +8,19 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -26,13 +31,16 @@ import com.oushnikbhaduri.jivanos.MainActivity
 import com.oushnikbhaduri.jivanos.backup.AutoBackup
 import com.oushnikbhaduri.jivanos.backup.MemoryVault
 import com.oushnikbhaduri.jivanos.data.DailyUsageEntity
+import com.oushnikbhaduri.jivanos.data.NightEntity
 import com.oushnikbhaduri.jivanos.domain.AppLimit
 import com.oushnikbhaduri.jivanos.domain.CalendarEvent
+import com.oushnikbhaduri.jivanos.domain.Feeling
 import com.oushnikbhaduri.jivanos.domain.Frequency
 import com.oushnikbhaduri.jivanos.domain.Habit
 import com.oushnikbhaduri.jivanos.domain.HabitEntry
 import com.oushnikbhaduri.jivanos.domain.HabitSchedule
 import com.oushnikbhaduri.jivanos.domain.Priority
+import com.oushnikbhaduri.jivanos.domain.Project
 import com.oushnikbhaduri.jivanos.domain.Recurrence
 import com.oushnikbhaduri.jivanos.domain.ScheduleKind
 import com.oushnikbhaduri.jivanos.domain.Subtask
@@ -40,6 +48,9 @@ import com.oushnikbhaduri.jivanos.domain.Task
 import com.oushnikbhaduri.jivanos.domain.TimeBlock
 import com.oushnikbhaduri.jivanos.domain.toMillis
 import com.oushnikbhaduri.jivanos.ui.backup.BackupViewModel
+import com.oushnikbhaduri.jivanos.ui.theme.ColorMode
+import com.oushnikbhaduri.jivanos.ui.theme.LookSettings
+import com.oushnikbhaduri.jivanos.ui.theme.Palettes
 import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
@@ -78,6 +89,25 @@ class JivanAppTest {
         compose.waitForIdle() // Lets work queued on the main thread run.
         condition()
     }
+
+    private fun scrollHomeTo(text: String) {
+        waitFor { compose.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().size == 1 }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
+    }
+
+    /** Opens a page from the left menu. */
+    private fun menu(item: String) {
+        compose.onNodeWithContentDescription("Menu").performClick()
+        val entry = hasText(item) and hasClickAction() and hasAnyAncestor(hasTestTag("menu"))
+        waitFor { compose.onAllNodes(entry).fetchSemanticsNodes().isNotEmpty() }
+        // Settings always stays in view below the list.
+        if (item != "Settings") compose.onNode(entry).performScrollTo()
+        compose.onNode(entry).performClick()
+        waitFor { compose.onAllNodes(hasTestTag("menu")).fetchSemanticsNodes().isEmpty() }
+    }
+
+    private fun look(change: (LookSettings) -> LookSettings) =
+        compose.runOnUiThread { container.look.set(change(container.look.settings.value)) }
 
     private fun screenshot(name: String) {
         compose.waitForIdle()
@@ -216,7 +246,7 @@ class JivanAppTest {
     fun `deleting everything needs the typed word and leaves nothing`() {
         addSampleTasks()
         addSampleHabits()
-        compose.onNodeWithContentDescription("Backup and data").performClick()
+        menu("Backup and data")
         waitForText("Backup password")
         screenshot("4-backup")
         compose.onNodeWithText("Set password").performClick()
@@ -231,7 +261,7 @@ class JivanAppTest {
         compose.onNodeWithText("Delete everything now").performScrollTo().performClick()
         waitForText("Everything was deleted")
         val left = runBlocking { container.backups.createBackup() }
-        assertEquals(left.copy(tasks = emptyList(), subtasks = emptyList(), habits = emptyList()), left)
+        assertEquals(left.copy(tasks = emptyList(), subtasks = emptyList(), habits = emptyList(), profile = emptyList()), left)
         assertEquals(0, left.habitEntries.size + left.habitSchedules.size + left.routines.size)
     }
 
@@ -246,7 +276,7 @@ class JivanAppTest {
 
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi", fontScale = 2f)
-    fun `every main screen works at the smallest size with the largest text`() {
+    fun `every screen works at the smallest size with the largest text`() {
         addSampleTasks()
         addSampleEvents()
         addSampleHabits()
@@ -262,21 +292,159 @@ class JivanAppTest {
         }
         compose.onNodeWithText("Habits").performClick()
         checkSpokenNames("Habits")
-        compose.onNodeWithText("Insights").performClick()
+        compose.onNodeWithText("Home").performClick()
+        compose.onNodeWithContentDescription("Insights").performClick()
         checkSpokenNames("Insights")
         screenshot("24-insights-large")
-        val places = listOf("Goals" to "New goal", "Backup and data" to null)
-        compose.onNodeWithText("Home").performClick()
-        for ((button, inside) in places) {
-            compose.onNodeWithContentDescription(button).performClick()
-            checkSpokenNames(button)
-            if (inside != null) {
-                compose.onNodeWithContentDescription(inside).performClick()
-                checkSpokenNames(inside)
-                compose.onNodeWithContentDescription("Back").performClick()
-            }
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithContentDescription("Menu").performClick()
+        waitForText("Look after yourself")
+        checkSpokenNames("the menu")
+        compose.onNodeWithText("App blocking").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
+        for (page in MenuItem.entries.map { it.label } + "Settings") {
+            menu(page)
+            waitFor { compose.onAllNodes(hasContentDescription("Back")).fetchSemanticsNodes().isNotEmpty() }
+            checkSpokenNames(page)
             compose.onNodeWithContentDescription("Back").performClick()
         }
+        compose.onNodeWithText("Karya").performClick()
+        compose.onNodeWithText("Board").performClick()
+        checkSpokenNames("Board")
+    }
+
+    @Test
+    fun `a task moves through the board and back`() {
+        val id = runBlocking { container.tasks.capture("Essay", today) }.id
+        fun task() = runBlocking { container.tasks.find(id)!! }
+        compose.onNodeWithText("Karya").performClick()
+        compose.onNodeWithText("Board").performClick()
+        compose.onNodeWithContentDescription("Start Essay").performScrollTo().performClick()
+        waitFor { task().isDoing }
+        compose.onNodeWithContentDescription("Finish Essay").performScrollTo().performClick()
+        waitFor { task().isDone }
+        compose.onNodeWithText("Undo").performClick()
+        waitFor { task().isDoing }
+        compose.onNodeWithContentDescription("Put Essay back").performScrollTo().performClick()
+        waitFor { !task().isDoing }
+    }
+
+    @Test
+    fun `a night is recorded with two taps`() {
+        menu("Sleep")
+        waitForText("No nights yet")
+        compose.onNodeWithText("I'm going to bed").performClick()
+        waitForText("In bed since")
+        compose.onNodeWithText("I'm awake").performClick()
+        waitForText("Last night")
+        compose.onNodeWithText("Rested").performScrollTo().performClick()
+        waitFor { runBlocking { container.backups.createBackup() }.nights.single().feeling == Feeling.RESTED }
+    }
+
+    @Test
+    fun `a forgotten night asks for the right times`() {
+        val bed = System.currentTimeMillis() - 20 * 3_600_000L
+        val rows = listOf(NightEntity("n", bed, null, null, 1, 1, null))
+        runBlocking { container.backups.restore(container.backups.createBackup().copy(nights = rows)) }
+        menu("Sleep")
+        waitForText("In bed since")
+        compose.onNodeWithText("I'm awake").performClick()
+        waitForText("Please check the times")
+        assertNull(runBlocking { container.backups.createBackup() }.nights.single().upAt)
+        screenshot("45-night")
+        compose.onNodeWithContentDescription("Delete").performClick()
+        waitForText("Night deleted")
+    }
+
+    @Test
+    fun `the sleep page for review`() {
+        val zone = ZoneId.systemDefault()
+        val rows = listOf(0L to 7, 1L to 6, 2L to 8, 4L to 7, 5L to 7).map { (back, hours) ->
+            val up = today.minusDays(back).atTime(0, 1).toMillis(zone) - if (back == 0L) 0 else -6 * 3_600_000L
+            NightEntity("n$back", up - hours * 3_600_000L, up, Feeling.OKAY.takeIf { back == 1L }, 1, 1, null)
+        }
+        runBlocking { container.backups.restore(container.backups.createBackup().copy(nights = rows)) }
+        menu("Sleep")
+        waitForText("average of 5 recorded days")
+        checkSpokenNames("Sleep")
+        screenshot("46-sleep")
+        compose.onNodeWithText("Nights").performScrollTo()
+        screenshot("47-sleep-end")
+    }
+
+    @Test
+    fun `a chosen theme colours the app`() {
+        menu("Appearance")
+        waitForText("Calm and grounded")
+        screenshot("36-appearance")
+        compose.onNodeWithText("Forest").performScrollTo().performClick()
+        waitFor { container.look.settings.value.theme == "Forest" }
+        compose.onNodeWithText("Dark").performScrollTo().performClick()
+        waitFor { container.look.settings.value.mode == ColorMode.DARK }
+        screenshot("37-appearance-dark")
+        compose.onNodeWithText("Auto").performScrollTo().performClick()
+        waitFor { container.look.settings.value.theme == Palettes.AUTO }
+    }
+
+    @Test
+    fun `a name is kept and greets on Home`() {
+        menu("Updates")
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithContentDescription("Menu").performClick()
+        waitForText("View your profile")
+        compose.onNodeWithText("View your profile").performClick()
+        waitForText("So far")
+        compose.onNodeWithText("Your name").performTextInput("Asha Roy")
+        compose.onNodeWithText("Save name").performClick()
+        waitFor { runBlocking { container.backups.createBackup() }.profile.any { it.name == "Asha Roy" } }
+        screenshot("38-profile")
+        compose.onNodeWithContentDescription("Back").performClick()
+        waitForText("Asha Roy")
+        compose.onNodeWithContentDescription("Menu").performClick()
+        waitForText("View your profile")
+        screenshot("39-menu")
+    }
+
+    @Test
+    fun `everything still works with less animation`() {
+        addSampleTasks()
+        look { it.copy(lessMotion = true) }
+        menu("Settings")
+        waitForText("Daily rhythm")
+        screenshot("40-settings")
+        compose.onNodeWithText("Less animation").assertIsOn()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithContentDescription("Return library books done").performClick()
+        waitForText("Task completed")
+        waitForNoText("Return library books")
+        compose.onNodeWithText("Finish statistics problem set").performClick()
+        waitForText("Estimate in minutes")
+    }
+
+    @Test
+    fun `screens in other themes for review`() {
+        addSampleTasks()
+        addSampleHabits()
+        runBlocking {
+            container.profile.setName("Asha Roy")
+            container.projects.save(Project("p", "Semester project"))
+            container.tasks.save(container.tasks.find("Review lecture notes")!!.copy(projectId = "p", doingAt = 5))
+        }
+        look { it.copy(mode = ColorMode.DARK) }
+        waitForText("Asha Roy")
+        screenshot("41-home-dark")
+        compose.onNodeWithText("Karya").performClick()
+        compose.onNodeWithText("Board").performClick()
+        look { it.copy(theme = "Indigo", mode = ColorMode.LIGHT) }
+        screenshot("42-board-indigo")
+        compose.onNodeWithText("Habits").performClick()
+        look { it.copy(theme = "Mint") }
+        waitForText("Evening walk")
+        screenshot("43-habits-mint")
+        compose.onNodeWithText("Home").performClick()
+        look { it.copy(theme = "Plum") }
+        scrollHomeTo("Areas")
+        screenshot("44-home-end-plum")
     }
 
     @Test
@@ -372,7 +540,7 @@ class JivanAppTest {
 
     @Test
     fun `app blocking stays off without access`() {
-        compose.onNodeWithText("Insights").performClick()
+        compose.onNodeWithContentDescription("Insights").performClick()
         compose.onNodeWithText("Screen time").performClick()
         compose.onNodeWithText("App blocking").performScrollTo().performClick()
         waitForText("Usage access: not allowed")
@@ -383,8 +551,7 @@ class JivanAppTest {
 
     @Test
     fun `a trial build explains why it cannot update`() {
-        compose.onNodeWithContentDescription("Backup and data").performClick()
-        compose.onNodeWithText("Updates").performScrollTo()
+        menu("Updates")
         compose.onNodeWithText("This is a trial build", substring = true).performScrollTo().assertExists()
         screenshot("35-updates")
     }
@@ -470,7 +637,7 @@ class JivanAppTest {
     fun `calendar screens for review`() {
         addSampleTasks()
         addSampleEvents()
-        waitForText("Winter festival")
+        scrollHomeTo("Winter festival")
         screenshot("6-home-agenda")
         compose.onNodeWithText("Calendar").performClick()
         waitForText("Mathematics class")
@@ -603,7 +770,7 @@ class JivanAppTest {
 
     @Test
     fun `screen time explains access and shows saved days`() {
-        compose.onNodeWithText("Insights").performClick()
+        compose.onNodeWithContentDescription("Insights").performClick()
         compose.onNodeWithText("Screen time").performClick()
         waitForText("See where your screen time goes")
         screenshot("18-usage-access")
@@ -622,7 +789,7 @@ class JivanAppTest {
     @Test
     fun `a goal can be made linked and advanced`() {
         runBlocking { container.tasks.capture("Essay", today) }
-        compose.onNodeWithContentDescription("Goals").performClick()
+        menu("Goals")
         waitForText("No goals yet")
         compose.onNodeWithContentDescription("New goal").performClick()
         compose.onNodeWithText("Goal").performTextInput("Finish semester 5 well")
@@ -656,7 +823,7 @@ class JivanAppTest {
 
     @Test
     fun `the last words of an entry are saved when it closes`() {
-        compose.onNodeWithText("Insights").performClick()
+        compose.onNodeWithContentDescription("Insights").performClick()
         compose.onNodeWithText("Journal").performClick()
         waitForText("No entries yet")
         compose.onNodeWithContentDescription("New entry").performClick()
@@ -671,7 +838,7 @@ class JivanAppTest {
     fun `a summary opens its records`() {
         addSampleTasks()
         addSampleHabits()
-        compose.onNodeWithText("Insights").performClick()
+        compose.onNodeWithContentDescription("Insights").performClick()
         waitForText("Tasks finished")
         screenshot("23-insights")
         compose.onAllNodes(hasText("Show records"))[0].performScrollTo().performClick()
