@@ -2,9 +2,9 @@
 
 > **Document Focus:** Building, testing and installing JivanOS  
 > **Authority:** [`sad.md`](../../sad.md) Section 7  
-> **Current Version:** `v1.11.0`  
-> **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0013`](../changes/CR-2026-0013-v1.3-in-app-updates.md)  
+> **Current Version:** `v1.12.0`  
+> **Last Updated:** `2026-12-25`  
+> **Associated CR:** [`CR-2026-0014`](../changes/CR-2026-0014-v1.4-redesign.md)  
 > **Status:** `Active`  
 
 ## 1. Build on a computer
@@ -100,6 +100,16 @@ The trial app installs beside the real app and keeps separate data. Each trial b
 - [ ] Tap Later, close the app fully and open it again. The pop-up returns.
 - [ ] Open the app in airplane mode. Nothing interrupts you.
 
+### Added in v1.4
+
+- [ ] Update from v1.3, or restore a v1.3 backup. All tasks, habits and settings are still there.
+- [ ] Open every page of the left menu.
+- [ ] Try three themes in light and dark, then Auto. The theme stays after closing the app.
+- [ ] Finish a task, move one on the board, open a card and go back. Every movement is smooth.
+- [ ] Turn on **Less animation**. Nothing moves and everything still works.
+- [ ] Feel the light vibration on a finished task, then turn it off in Settings.
+- [ ] Set your name and find it on Home and in the menu.
+
 ## 4. Release signing
 
 The release workflow needs four GitHub secrets: `JIVANOS_KEYSTORE_BASE64`, `JIVANOS_KEYSTORE_PASSWORD`, `JIVANOS_KEY_ALIAS` and `JIVANOS_KEY_PASSWORD`. The owner creates the key and keeps a separate copy. Without the same key, a new version cannot install over the old one.
@@ -135,3 +145,4 @@ gh secret set JIVANOS_KEY_ALIAS --repo oushnikbhaduri/JivanOS --body jivanos
 | `v1.9.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0011 | Added the phone test for v1.1. |
 | `v1.10.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0012 | Added the phone test for v1.2. |
 | `v1.11.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0013 | Added the phone test for v1.3. |
+| `v1.12.0` | 2026-12-25 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0014 | Added the phone test for v1.4. |

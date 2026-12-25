@@ -4,6 +4,10 @@ Based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (CR-2026-0014)
+
+- Week strip, coloured events and a line for the present time
+
 ### Added (CR-2026-0011)
 
 - Working hours and free-time suggestions

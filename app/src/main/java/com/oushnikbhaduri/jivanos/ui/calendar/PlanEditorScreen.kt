@@ -37,6 +37,7 @@ import com.oushnikbhaduri.jivanos.domain.timeText
 import com.oushnikbhaduri.jivanos.ui.ActionIcon
 import com.oushnikbhaduri.jivanos.ui.ChoiceChip
 import com.oushnikbhaduri.jivanos.ui.DateField
+import com.oushnikbhaduri.jivanos.ui.EditorHeader
 import com.oushnikbhaduri.jivanos.ui.RepeatFields
 import com.oushnikbhaduri.jivanos.ui.SectionLabel
 import com.oushnikbhaduri.jivanos.ui.TimeField
@@ -103,17 +104,7 @@ fun PlanEditorScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ActionIcon(R.drawable.ic_back, "Back") { if (state.hasChanges) askToDiscard = true else onClose() }
-            Text(
-                text = if (state.isBlock) "Planned time" else "Event",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f).padding(start = 4.dp),
-            )
+        EditorHeader(if (state.isBlock) "Planned time" else "Event", { if (state.hasChanges) askToDiscard = true else onClose() }) {
             if (!state.isNew) ActionIcon(R.drawable.ic_delete, "Delete", onDelete)
         }
         PlanForm(draft, state.isBlock, { FreeTimes(state, draft, today, onEdit) }, today, onEdit, onReminderAdded, Modifier.weight(1f))
