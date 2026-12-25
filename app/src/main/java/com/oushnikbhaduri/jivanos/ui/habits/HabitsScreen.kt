@@ -148,7 +148,13 @@ private fun HabitTile(habit: Habit, day: LocalDate, onDone: (Boolean) -> Unit, m
             }
             Text(habit.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             Text(
-                "${habit.progressText(day)} · ${habit.scheduleText(day)}",
+                habit.progressText(day),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                habit.scheduleText(day),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

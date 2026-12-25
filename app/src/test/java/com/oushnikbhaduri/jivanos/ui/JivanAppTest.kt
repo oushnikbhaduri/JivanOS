@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -86,12 +88,19 @@ class JivanAppTest {
         condition()
     }
 
+    private fun scrollHomeTo(text: String) {
+        waitFor { compose.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().size == 1 }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
+    }
+
     /** Opens a page from the left menu. */
     private fun menu(item: String) {
         compose.onNodeWithContentDescription("Menu").performClick()
         val entry = hasText(item) and hasClickAction() and hasAnyAncestor(hasTestTag("menu"))
         waitFor { compose.onAllNodes(entry).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNode(entry).performScrollTo().performClick()
+        // Settings always stays in view below the list.
+        if (item != "Settings") compose.onNode(entry).performScrollTo()
+        compose.onNode(entry).performClick()
         waitFor { compose.onAllNodes(hasTestTag("menu")).fetchSemanticsNodes().isEmpty() }
     }
 
@@ -389,7 +398,7 @@ class JivanAppTest {
         screenshot("43-habits-mint")
         compose.onNodeWithText("Home").performClick()
         look { it.copy(theme = "Plum") }
-        compose.onNodeWithText("Areas").performScrollTo()
+        scrollHomeTo("Areas")
         screenshot("44-home-end-plum")
     }
 
@@ -583,7 +592,7 @@ class JivanAppTest {
     fun `calendar screens for review`() {
         addSampleTasks()
         addSampleEvents()
-        waitForText("Winter festival")
+        scrollHomeTo("Winter festival")
         screenshot("6-home-agenda")
         compose.onNodeWithText("Calendar").performClick()
         waitForText("Mathematics class")

@@ -55,11 +55,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.oushnikbhaduri.jivanos.R
 import com.oushnikbhaduri.jivanos.domain.FocusEventType
@@ -75,6 +73,7 @@ import com.oushnikbhaduri.jivanos.domain.formatTimer
 import com.oushnikbhaduri.jivanos.domain.isPaused
 import com.oushnikbhaduri.jivanos.domain.monday
 import com.oushnikbhaduri.jivanos.domain.toLocal
+import com.oushnikbhaduri.jivanos.ui.Capped
 import com.oushnikbhaduri.jivanos.ui.ChoiceChip
 import com.oushnikbhaduri.jivanos.ui.EditorHeader
 import com.oushnikbhaduri.jivanos.ui.EmptyNote
@@ -213,7 +212,7 @@ private fun Orb(time: String, progress: Float?, breathing: Boolean) {
             }
         }
         // The time has one size, because it must fit the circle.
-        CompositionLocalProvider(LocalDensity provides LocalDensity.current.run { Density(density, fontScale.coerceAtMost(1.15f)) }) {
+        Capped(1.15f) {
             Text(time, style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum"), maxLines = 1)
         }
     }

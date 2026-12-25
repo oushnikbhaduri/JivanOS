@@ -56,6 +56,7 @@ import com.oushnikbhaduri.jivanos.domain.search
 import com.oushnikbhaduri.jivanos.domain.shortName
 import com.oushnikbhaduri.jivanos.domain.summarize
 import com.oushnikbhaduri.jivanos.ui.ActionIcon
+import com.oushnikbhaduri.jivanos.ui.Capped
 import com.oushnikbhaduri.jivanos.ui.ChoiceChip
 import com.oushnikbhaduri.jivanos.ui.DateField
 import com.oushnikbhaduri.jivanos.ui.EditorHeader
@@ -183,16 +184,18 @@ private fun FocusWeek(sessions: List<FocusSession>, today: LocalDate, now: Long)
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         val share = millis[index].toFloat() / most
-                        Box(Modifier.height(110.dp).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                        Box(Modifier.height(if (millis.max() == 0L) 24.dp else 110.dp).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                             Box(
                                 Modifier.fillMaxWidth(.72f).height(6.dp + 104.dp * (share * height).coerceIn(0f, 1f))
                                     .background(if (index == chosen) colors.ink else colors.soft, MaterialTheme.shapes.extraSmall),
                             )
                         }
-                        Text(
-                            day.dayOfWeek.shortName().take(2), style = MaterialTheme.typography.labelSmall, maxLines = 1,
-                            color = if (index == chosen) colors.ink else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Capped(1.2f) {
+                            Text(
+                                day.dayOfWeek.shortName().take(2), style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                                color = if (index == chosen) colors.ink else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }

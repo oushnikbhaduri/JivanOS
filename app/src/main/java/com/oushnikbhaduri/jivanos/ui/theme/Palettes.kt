@@ -108,28 +108,35 @@ object Palettes {
     private fun mixed(name: String, mood: String, mainArgb: Long, accentArgb: Long): Palette {
         val main = Color(mainArgb)
         val accent = Color(accentArgb)
-        val ink = lerp(main, Color.Black, .85f)
+        val ink = mix(main, Color.Black, .85f)
         val light = Shades(
             dark = false,
-            deep = lerp(main, Color.Black, .35f), main = main, mid = lerp(main, Color.White, .2f),
-            soft = lerp(main, Color.White, .86f), tint = lerp(main, Color.White, .92f),
-            accent = accent, accentSoft = lerp(accent, Color.White, .8f),
-            background = lerp(main, Color.White, .95f), surface = Color.White, raised = Color.White,
-            ink = ink, inkSoft = lerp(ink, Color.White, .35f), inkFaint = lerp(ink, Color.White, .6f),
-            line = lerp(main, Color.White, .88f),
+            deep = mix(main, Color.Black, .35f), main = main, mid = mix(main, Color.White, .2f),
+            soft = mix(main, Color.White, .86f), tint = mix(main, Color.White, .92f),
+            accent = accent, accentSoft = mix(accent, Color.White, .8f),
+            background = mix(main, Color.White, .95f), surface = Color.White, raised = Color.White,
+            ink = ink, inkSoft = mix(ink, Color.White, .35f), inkFaint = mix(ink, Color.White, .6f),
+            line = mix(main, Color.White, .88f),
         )
         val dark = Shades(
             dark = true,
-            deep = lerp(main, Color.Black, .75f), main = lerp(main, Color.Black, .5f), mid = lerp(main, Color.White, .55f),
-            soft = lerp(main, Color.Black, .7f), tint = lerp(main, Color.Black, .84f),
-            accent = accent, accentSoft = lerp(accent, Color.Black, .75f),
-            background = lerp(main, Color.Black, .9f), surface = lerp(main, Color.Black, .82f), raised = lerp(main, Color.Black, .74f),
-            ink = lerp(main, Color.White, .92f), inkSoft = lerp(main, Color.White, .72f), inkFaint = lerp(main, Color.White, .5f),
-            line = lerp(main, Color.Black, .65f),
+            deep = mix(main, Color.Black, .75f), main = mix(main, Color.Black, .5f), mid = mix(main, Color.White, .55f),
+            soft = mix(main, Color.Black, .7f), tint = mix(main, Color.Black, .84f),
+            accent = accent, accentSoft = mix(accent, Color.Black, .75f),
+            background = mix(main, Color.Black, .9f), surface = mix(main, Color.Black, .82f), raised = mix(main, Color.Black, .74f),
+            ink = mix(main, Color.White, .92f), inkSoft = mix(main, Color.White, .72f), inkFaint = mix(main, Color.White, .5f),
+            line = mix(main, Color.Black, .65f),
         )
         return Palette(name, mood, light, dark)
     }
 }
+
+/** A plain mix of the red, green and blue parts. Compose's own lerp makes dark shades almost black. */
+private fun mix(from: Color, to: Color, part: Float) = Color(
+    red = from.red + (to.red - from.red) * part,
+    green = from.green + (to.green - from.green) * part,
+    blue = from.blue + (to.blue - from.blue) * part,
+)
 
 const val TEXT_CONTRAST = 4.5f
 
@@ -143,7 +150,7 @@ fun contrast(a: Color, b: Color): Float {
 /** The same colour, moved towards black or white only as far as needed to be read on every background. */
 fun Color.readableOn(backgrounds: List<Color>, minimum: Float = TEXT_CONTRAST): Color {
     val end = if (backgrounds.sumOf { it.luminance().toDouble() } / backgrounds.size > .4) Color.Black else Color.White
-    return (0..50).map { lerp(this, end, it / 50f) }.first { shade ->
+    return (0..50).map { mix(this, end, it / 50f) }.first { shade ->
         shade == end || backgrounds.all { contrast(shade, it) >= minimum }
     }
 }
