@@ -7,9 +7,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.oushnikbhaduri.jivanos.ui.JivanApp
 import com.oushnikbhaduri.jivanos.ui.OpenRequest
 import com.oushnikbhaduri.jivanos.ui.theme.JivanTheme
+import com.oushnikbhaduri.jivanos.ui.theme.ThemeReveal
+import com.oushnikbhaduri.jivanos.ui.theme.phoneStopsMotion
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
@@ -17,14 +21,25 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The app has one light, ivory look, so system bar icons stay dark even in dark mode.
-        val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        leaveSplash()
+        val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         val container = (application as JivanApplication).container
         if (savedInstanceState == null) openRequest.value = intent.toOpenRequest()
         setContent {
-            JivanTheme { JivanApp(container, openRequest) }
+            val look by container.look.settings.collectAsStateWithLifecycle()
+            JivanTheme(look) { ThemeReveal { JivanApp(container, openRequest) } }
         }
+    }
+
+    /** The opening sun rises away. The app is already drawn and usable behind it. */
+    private fun leaveSplash() = splashScreen.setOnExitAnimationListener { splash ->
+        if (phoneStopsMotion(this) || (application as JivanApplication).container.look.settings.value.lessMotion) {
+            splash.remove()
+            return@setOnExitAnimationListener
+        }
+        splash.iconView?.animate()?.translationY(-splash.height * .12f)?.scaleX(1.25f)?.scaleY(1.25f)?.setDuration(OPENING)?.start()
+        splash.animate().alpha(0f).setDuration(OPENING).withEndAction(splash::remove).start()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -38,6 +53,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val OPENING = 380L
         const val EXTRA_TARGET = "target"
         const val EXTRA_TARGET_ID = "targetId"
     }

@@ -41,6 +41,7 @@ import com.oushnikbhaduri.jivanos.backup.AutoBackup
 import com.oushnikbhaduri.jivanos.backup.AutoBackupState
 import com.oushnikbhaduri.jivanos.ui.EditorHeader
 import com.oushnikbhaduri.jivanos.ui.PaperCard
+import com.oushnikbhaduri.jivanos.ui.fieldColors
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -57,7 +58,6 @@ fun BackupScreen(
     auto: AutoBackupState,
     today: LocalDate,
     actions: BackupViewModel,
-    updates: @Composable () -> Unit,
     onClose: () -> Unit,
 ) {
     var form by rememberSaveable { mutableStateOf<Form?>(null) }
@@ -171,7 +171,6 @@ fun BackupScreen(
                     OutlinedButton(onClick = { form = Form.ERASE }, enabled = !state.busy) { Text("Delete everything") }
                 }
             }
-            updates()
         }
     }
 }
@@ -188,6 +187,8 @@ private fun Panel(title: String, content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun PasswordInput(label: String, value: String, onChange: (String) -> Unit) = OutlinedTextField(
+    colors = fieldColors(),
+    shape = MaterialTheme.shapes.medium,
     value = value,
     onValueChange = onChange,
     label = { Text(label) },
@@ -232,6 +233,6 @@ private fun Unlock(onCancel: () -> Unit, onUnlock: (String) -> Unit) {
 private fun Erase(onCancel: () -> Unit, onErase: () -> Unit) {
     var typed by remember { mutableStateOf("") }
     Text("This cannot be undone. Backup files you saved elsewhere are not deleted.")
-    OutlinedTextField(typed, { typed = it }, label = { Text("Type DELETE to continue") }, singleLine = true)
+    OutlinedTextField(typed, { typed = it }, label = { Text("Type DELETE to continue") }, singleLine = true, colors = fieldColors(), shape = MaterialTheme.shapes.medium)
     FormButtons("Delete everything now", typed.trim() == "DELETE", onErase, onCancel)
 }

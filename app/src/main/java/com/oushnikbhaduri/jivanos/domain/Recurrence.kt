@@ -112,6 +112,7 @@ private fun Task.at(day: LocalDate): Task {
         dueDate = day,
         occurrenceDay = day,
         subtasks = subtasks.map { it.copy(isDone = false) },
+        doingAt = null,
     )
 }
 

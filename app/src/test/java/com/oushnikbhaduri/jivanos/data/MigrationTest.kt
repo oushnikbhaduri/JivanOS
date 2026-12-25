@@ -116,6 +116,25 @@ class MigrationTest {
     }
 
     @Test
+    fun `tasks from version 9 survive the upgrade and are not begun`() = runBlocking {
+        createOldDatabase(9, "nine.db") {
+            it.execSQL(
+                "INSERT INTO tasks VALUES ('t', 'Essay', 'Notes', 'HIGH', 'College', '[]', NULL, '2026-12-31', 45, " +
+                    "NULL, NULL, 1, 2, NULL, NULL, NULL, NULL)",
+            )
+        }
+        val database = Room.databaseBuilder(context, JivanDatabase::class.java, "nine.db").build()
+        val task = TaskRepository(database.taskDao()).find("t")!!
+        assertEquals("Essay", task.title)
+        assertEquals(false, task.isDoing)
+        val profile = ProfileRepository(database.profileDao())
+        profile.setName(" Asha ")
+        profile.setName("Asha Roy")
+        assertEquals("Asha Roy", BackupRepository(database.backupDao()).createBackup().profile.single().name)
+        database.close()
+    }
+
+    @Test
     fun `tasks from version 1 survive the upgrade`() = runBlocking {
         createOldDatabase(1, "old.db") {
             it.execSQL(

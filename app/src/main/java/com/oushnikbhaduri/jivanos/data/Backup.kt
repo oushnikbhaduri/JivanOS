@@ -50,6 +50,8 @@ data class Backup(
     // Added in version 9.
     val appBlocks: List<AppBlockEntity> = emptyList(),
     val blockOverrides: List<BlockOverrideEntity> = emptyList(),
+    // Added in version 10.
+    val profile: List<ProfileEntity> = emptyList(),
 ) {
     val visibleTaskCount: Int get() = tasks.count { it.deletedAt == null }
     val visibleEventCount: Int get() = events.count { it.deletedAt == null }
@@ -63,7 +65,7 @@ data class Backup(
 
     companion object {
         const val FORMAT = "jivanos-backup"
-        const val VERSION = 9
+        const val VERSION = 10
     }
 }
 
@@ -161,7 +163,8 @@ object BackupCodec {
     private fun Backup.hasValidBlocks(): Boolean =
         listOf(appBlocks.map { it.id }, appBlocks.map { it.app }, blockOverrides.map { it.id })
             .all { it.toSet().size == it.size } &&
-            appBlocks.all { it.app.isNotBlank() } && blockOverrides.all { it.app.isNotBlank() }
+            appBlocks.all { it.app.isNotBlank() } && blockOverrides.all { it.app.isNotBlank() } &&
+            profile.count { it.deletedAt == null } <= 1
 
     private fun Backup.hasValidGoals(): Boolean {
         val goalIds = goals.map { it.id }.toSet()

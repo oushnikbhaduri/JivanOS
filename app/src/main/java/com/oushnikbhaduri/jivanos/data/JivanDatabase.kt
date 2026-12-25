@@ -49,6 +49,8 @@ data class TaskEntity(
     val occurrenceDay: String? = null,
     // Added in version 4.
     val projectId: String? = null,
+    // Added in version 10.
+    val doingAt: Long? = null,
 )
 
 @Serializable
@@ -135,6 +137,9 @@ interface TaskDao {
     @Query("UPDATE tasks SET completedAt = :completedAt, updatedAt = :now WHERE id = :id")
     suspend fun setCompleted(id: String, completedAt: Long?, now: Long)
 
+    @Query("UPDATE tasks SET doingAt = :doingAt, updatedAt = :now WHERE id = :id")
+    suspend fun setDoing(id: String, doingAt: Long?, now: Long)
+
     @Query("UPDATE tasks SET archivedAt = :archivedAt, updatedAt = :now WHERE id = :id")
     suspend fun setArchived(id: String, archivedAt: Long?, now: Long)
 
@@ -209,8 +214,9 @@ interface TaskDao {
         TaskLinkEntity::class,
         AppBlockEntity::class,
         BlockOverrideEntity::class,
+        ProfileEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
     // These versions only add tables and optional columns, so Room can write the steps itself.
     autoMigrations = [
@@ -222,6 +228,7 @@ interface TaskDao {
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9),
+        AutoMigration(from = 9, to = 10),
     ],
 )
 @TypeConverters(Converters::class)
@@ -236,5 +243,6 @@ abstract class JivanDatabase : RoomDatabase() {
     abstract fun reflectionDao(): ReflectionDao
     abstract fun planningDao(): PlanningDao
     abstract fun blockDao(): BlockDao
+    abstract fun profileDao(): ProfileDao
     abstract fun backupDao(): BackupDao
 }

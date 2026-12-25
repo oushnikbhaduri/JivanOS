@@ -49,13 +49,14 @@ class TaskRepository(
         return allowed == wanted
     }
 
-    suspend fun capture(title: String, dueDate: LocalDate? = null, projectId: String? = null): Task {
+    suspend fun capture(title: String, dueDate: LocalDate? = null, projectId: String? = null, category: String? = null): Task {
         val task = Task(
             id = UUID.randomUUID().toString(),
             title = title.trim(),
             dueDate = dueDate,
             createdAt = now(),
             projectId = projectId,
+            category = category,
         )
         save(task)
         return task
@@ -177,6 +178,11 @@ class TaskRepository(
 
     suspend fun setDone(id: String, done: Boolean) = now().let { dao.setCompleted(id, it.takeIf { done }, it) }
 
+    /** Marks work as begun, or puts back an earlier time for Undo. */
+    suspend fun setDoing(id: String, since: Long?) = dao.setDoing(id, since, now())
+
+    suspend fun setDoing(id: String, doing: Boolean) = setDoing(id, now().takeIf { doing })
+
     /** Puts back an earlier completion state, for Undo. */
     suspend fun setCompletedAt(id: String, completedAt: Long?) = dao.setCompleted(id, completedAt, now())
 
@@ -210,6 +216,7 @@ private fun TaskWithSubtasks.toTask() = Task(
     recurrence = task.recurrence?.let(Recurrence::parse),
     occurrenceDay = task.occurrenceDay.toDate(),
     projectId = task.projectId,
+    doingAt = task.doingAt,
 )
 
 private fun Task.toEntity(updatedAt: Long) = TaskEntity(
@@ -230,4 +237,5 @@ private fun Task.toEntity(updatedAt: Long) = TaskEntity(
     recurrence = recurrence?.encode(),
     occurrenceDay = occurrenceDay?.toString(),
     projectId = projectId,
+    doingAt = doingAt,
 )

@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.JivanOS" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/ivory</item>
-        <item name="android:windowSplashScreenBackground">@color/ivory</item>
+        <item name="android:windowBackground">@color/page</item>
+        <item name="android:windowSplashScreenBackground">@color/maroon</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_opening</item>
+        <item name="android:windowSplashScreenAnimationDuration">520</item>
     </style>
 </resources>

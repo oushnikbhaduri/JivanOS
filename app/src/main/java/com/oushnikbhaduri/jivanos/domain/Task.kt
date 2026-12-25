@@ -57,6 +57,9 @@ data class Task(
     val waitsFor: Set<String> = emptySet(),
     /** Titles of those that are still open. */
     val waitingFor: List<String> = emptyList(),
+    /** When work on the task began. It stays after finishing, so reopening returns to the same place. */
+    val doingAt: Long? = null,
 ) {
     val isDone: Boolean get() = completedAt != null
+    val isDoing: Boolean get() = doingAt != null && !isDone
 }

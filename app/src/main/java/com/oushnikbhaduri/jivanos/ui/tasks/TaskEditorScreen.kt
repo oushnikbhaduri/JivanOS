@@ -1,20 +1,23 @@
 package com.oushnikbhaduri.jivanos.ui.tasks
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -28,8 +31,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -53,11 +54,19 @@ import com.oushnikbhaduri.jivanos.domain.timeText
 import com.oushnikbhaduri.jivanos.ui.ActionIcon
 import com.oushnikbhaduri.jivanos.ui.ChoiceChip
 import com.oushnikbhaduri.jivanos.ui.DateField
+import com.oushnikbhaduri.jivanos.ui.EditorHeader
+import com.oushnikbhaduri.jivanos.ui.PlainIcon
 import com.oushnikbhaduri.jivanos.ui.RepeatFields
+import com.oushnikbhaduri.jivanos.ui.RoundCheck
 import com.oushnikbhaduri.jivanos.ui.SectionLabel
+import com.oushnikbhaduri.jivanos.ui.Segments
 import com.oushnikbhaduri.jivanos.ui.TextInput
 import com.oushnikbhaduri.jivanos.ui.TimeField
+import com.oushnikbhaduri.jivanos.ui.fieldColors
 import com.oushnikbhaduri.jivanos.ui.goals.GoalNames
+import com.oushnikbhaduri.jivanos.ui.opensPage
+import com.oushnikbhaduri.jivanos.ui.theme.Area
+import com.oushnikbhaduri.jivanos.ui.theme.LocalLook
 import java.time.LocalDate
 
 private val sentences = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
@@ -103,23 +112,22 @@ fun TaskEditorScreen(
         )
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ActionIcon(R.drawable.ic_back, "Back", leave)
-            Text(
-                text = "Task",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f).padding(start = 4.dp),
-            )
-            val archived = task.archivedAt != null
-            ActionIcon(R.drawable.ic_archive, if (archived) "Move out of archive" else "Archive") {
-                onArchive(!archived)
+    val colors = LocalLook.current.area(Area.of(state.draft.category))
+    Column(Modifier.opensPage("task-${task.id}").fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        val shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
+        Column(Modifier.fillMaxWidth().background(colors.soft, shape)) {
+            EditorHeader("Task", leave) {
+                val archived = task.archivedAt != null
+                ActionIcon(R.drawable.ic_archive, if (archived) "Move out of archive" else "Archive") {
+                    onArchive(!archived)
+                }
+                ActionIcon(R.drawable.ic_delete, "Delete", onDelete)
             }
-            ActionIcon(R.drawable.ic_delete, "Delete", onDelete)
+            if (!task.isDone) {
+                Segments(listOf(false, true), state.draft.doing, { if (it) "Doing" else "To do" }, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) { doing ->
+                    onEdit { it.copy(doing = doing) }
+                }
+            }
         }
         EditorForm(
             draft = state.draft,
@@ -176,7 +184,10 @@ private fun EditorForm(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        Spacer(Modifier.height(4.dp))
         OutlinedTextField(
+            colors = fieldColors(),
+            shape = MaterialTheme.shapes.medium,
             value = draft.title,
             onValueChange = { text -> onEdit { it.copy(title = text) } },
             label = { Text("Title") },
@@ -184,6 +195,8 @@ private fun EditorForm(
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
+            colors = fieldColors(),
+            shape = MaterialTheme.shapes.medium,
             value = draft.notes,
             onValueChange = { text -> onEdit { it.copy(notes = text) } },
             label = { Text("Notes") },
@@ -266,6 +279,8 @@ private fun EditorForm(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
+                colors = fieldColors(),
+                shape = MaterialTheme.shapes.medium,
                 value = draft.newSubtask,
                 onValueChange = { text -> onEdit { it.copy(newSubtask = text) } },
                 label = { Text("New subtask") },
@@ -279,6 +294,8 @@ private fun EditorForm(
 
         SectionLabel("Details")
         OutlinedTextField(
+            colors = fieldColors(),
+            shape = MaterialTheme.shapes.medium,
             value = draft.estimate,
             onValueChange = { text -> onEdit { it.copy(estimate = text.trim()) } },
             label = { Text("Estimate in minutes") },
@@ -287,6 +304,8 @@ private fun EditorForm(
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
+            colors = fieldColors(),
+            shape = MaterialTheme.shapes.medium,
             value = draft.category,
             onValueChange = { text -> onEdit { it.copy(category = text) } },
             label = { Text("Category") },
@@ -300,6 +319,8 @@ private fun EditorForm(
             }
         }
         OutlinedTextField(
+            colors = fieldColors(),
+            shape = MaterialTheme.shapes.medium,
             value = draft.tags,
             onValueChange = { text -> onEdit { it.copy(tags = text) } },
             label = { Text("Tags, separated by commas") },
@@ -342,18 +363,16 @@ private fun SeriesActions(occurrences: List<TaskOccurrence>, onSkip: () -> Unit,
 @Composable
 private fun SubtaskRow(subtask: Subtask, onChange: (Subtask) -> Unit, onRemove: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(
-            checked = subtask.isDone,
-            onCheckedChange = { onChange(subtask.copy(isDone = it)) },
-            modifier = Modifier.semantics { contentDescription = "Subtask ${subtask.title} done" },
-        )
+        RoundCheck(subtask.isDone, LocalLook.current.area(Area.BLUE), "Subtask ${subtask.title} done") { onChange(subtask.copy(isDone = it)) }
         OutlinedTextField(
+            colors = fieldColors(),
+            shape = MaterialTheme.shapes.medium,
             value = subtask.title,
             onValueChange = { onChange(subtask.copy(title = it)) },
             keyboardOptions = sentences,
             modifier = Modifier.weight(1f),
         )
-        ActionIcon(R.drawable.ic_close, "Remove subtask ${subtask.title}", onRemove)
+        PlainIcon(R.drawable.ic_close, "Remove subtask ${subtask.title}", onRemove)
     }
 }
 
@@ -369,7 +388,7 @@ private fun WaitsFor(taskId: String, tasks: List<Task>, chosen: Set<String>, onC
     current.forEach { other ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(other.title + if (other.isDone) " (done)" else "", Modifier.weight(1f))
-            ActionIcon(R.drawable.ic_close, "Stop waiting for ${other.title}") { onChange(chosen - other.id) }
+            PlainIcon(R.drawable.ic_close, "Stop waiting for ${other.title}") { onChange(chosen - other.id) }
         }
     }
     if (!choosing) {

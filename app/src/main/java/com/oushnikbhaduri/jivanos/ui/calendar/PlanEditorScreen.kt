@@ -40,6 +40,7 @@ import com.oushnikbhaduri.jivanos.ui.DateField
 import com.oushnikbhaduri.jivanos.ui.RepeatFields
 import com.oushnikbhaduri.jivanos.ui.SectionLabel
 import com.oushnikbhaduri.jivanos.ui.TimeField
+import com.oushnikbhaduri.jivanos.ui.fieldColors
 import java.time.LocalDate
 
 private val reminderChoices = listOf(
@@ -154,6 +155,8 @@ private fun PlanForm(
             freeTimes()
         } else {
             OutlinedTextField(
+                colors = fieldColors(),
+                shape = MaterialTheme.shapes.medium,
                 value = draft.title,
                 onValueChange = { text -> onEdit { it.copy(title = text) } },
                 label = { Text("Title") },
@@ -223,6 +226,8 @@ private fun PlanForm(
         if (!isBlock) {
             SectionLabel("Details")
             OutlinedTextField(
+                colors = fieldColors(),
+                shape = MaterialTheme.shapes.medium,
                 value = draft.category,
                 onValueChange = { text -> onEdit { it.copy(category = text) } },
                 label = { Text("Category") },
@@ -231,6 +236,8 @@ private fun PlanForm(
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
+                colors = fieldColors(),
+                shape = MaterialTheme.shapes.medium,
                 value = draft.notes,
                 onValueChange = { text -> onEdit { it.copy(notes = text) } },
                 label = { Text("Notes") },

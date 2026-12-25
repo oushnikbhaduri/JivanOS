@@ -4,11 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.oushnikbhaduri.jivanos.data.TaskRepository
 import com.oushnikbhaduri.jivanos.domain.OccurrenceState
+import com.oushnikbhaduri.jivanos.domain.Stage
 import com.oushnikbhaduri.jivanos.domain.Task
 import com.oushnikbhaduri.jivanos.domain.TaskOccurrence
 import com.oushnikbhaduri.jivanos.domain.advanced
 import com.oushnikbhaduri.jivanos.domain.deferredTo
 import com.oushnikbhaduri.jivanos.domain.formatDay
+import com.oushnikbhaduri.jivanos.domain.stage
 import com.oushnikbhaduri.jivanos.ui.Messenger
 import java.time.LocalDate
 import kotlinx.coroutines.delay
@@ -47,9 +49,9 @@ class TasksViewModel(
         TasksState(today, tasks, loaded = true, occurrences)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TasksState(currentDay()))
 
-    fun capture(title: String, dueDate: LocalDate?, projectId: String? = null, onCreated: (Task) -> Unit) {
+    fun capture(title: String, dueDate: LocalDate?, projectId: String? = null, category: String? = null, onCreated: (Task) -> Unit) {
         if (title.isBlank()) return
-        viewModelScope.launch { onCreated(repository.capture(title, dueDate, projectId)) }
+        viewModelScope.launch { onCreated(repository.capture(title, dueDate, projectId, category)) }
     }
 
     fun setDone(task: Task, done: Boolean) {
@@ -64,6 +66,21 @@ class TasksViewModel(
             repository.setDone(task.id, done)
             messenger.show(if (done) "Task completed" else "Task reopened") {
                 // Keeps the first completion time when a reopened task is undone.
+                repository.setCompletedAt(task.id, task.completedAt)
+            }
+        }
+    }
+
+    /** Moves a task to another column of the board. */
+    fun move(task: Task, stage: Stage) {
+        if (stage == task.stage) return
+        if (stage == Stage.DONE) return setDone(task, true)
+        viewModelScope.launch {
+            val since = System.currentTimeMillis().takeIf { stage == Stage.DOING }
+            if (task.isDone) repository.setCompletedAt(task.id, null)
+            repository.setDoing(task.id, since)
+            messenger.show("Moved to ${stage.label}") {
+                repository.setDoing(task.id, task.doingAt)
                 repository.setCompletedAt(task.id, task.completedAt)
             }
         }

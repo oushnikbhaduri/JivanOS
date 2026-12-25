@@ -1,7 +1,11 @@
 package com.oushnikbhaduri.jivanos.ui.calendar
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,9 +18,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -35,17 +42,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.oushnikbhaduri.jivanos.R
 import com.oushnikbhaduri.jivanos.domain.AgendaItem
 import com.oushnikbhaduri.jivanos.domain.AgendaKind
@@ -55,13 +68,23 @@ import com.oushnikbhaduri.jivanos.domain.formatDay
 import com.oushnikbhaduri.jivanos.domain.formatTime
 import com.oushnikbhaduri.jivanos.domain.inLanes
 import com.oushnikbhaduri.jivanos.domain.monday
+import com.oushnikbhaduri.jivanos.domain.shortName
 import com.oushnikbhaduri.jivanos.domain.timeText
 import com.oushnikbhaduri.jivanos.ui.ActionIcon
 import com.oushnikbhaduri.jivanos.ui.AgendaCard
+import com.oushnikbhaduri.jivanos.ui.BarSpace
 import com.oushnikbhaduri.jivanos.ui.ChoiceChip
 import com.oushnikbhaduri.jivanos.ui.EmptyNote
+import com.oushnikbhaduri.jivanos.ui.PaperCard
 import com.oushnikbhaduri.jivanos.ui.ScreenHeader
 import com.oushnikbhaduri.jivanos.ui.SectionLabel
+import com.oushnikbhaduri.jivanos.ui.Segments
+import com.oushnikbhaduri.jivanos.ui.Waiting
+import com.oushnikbhaduri.jivanos.ui.area
+import com.oushnikbhaduri.jivanos.ui.softShadow
+import com.oushnikbhaduri.jivanos.ui.theme.LocalLook
+import com.oushnikbhaduri.jivanos.ui.theme.Motion
+import com.oushnikbhaduri.jivanos.ui.theme.moving
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
@@ -101,10 +124,8 @@ fun CalendarScreen(
             ActionIcon(R.drawable.ic_clock, "Working hours and templates", onOpenPlanning)
             ActionIcon(R.drawable.ic_bell, "Reminder settings", onOpenReminders)
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CalendarMode.entries.forEach { ChoiceChip(it.label, it == mode) { mode = it } }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Segments(CalendarMode.entries, mode, { it.label }) { mode = it }
+        Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             val unit = when (mode) {
                 CalendarMode.MONTH -> "month"
                 CalendarMode.WEEK -> "week"
@@ -124,11 +145,51 @@ fun CalendarScreen(
             ActionIcon(R.drawable.ic_next, "Next $unit") { move(1) }
             TextButton(onClick = { onDayChange(today) }, enabled = day != today) { Text("Today") }
         }
+        if (!state.loaded) Waiting()
+        if (mode == CalendarMode.AGENDA || mode == CalendarMode.DAY) DayStrip(state, day, today, onDayChange)
         when (mode) {
             CalendarMode.AGENDA -> Agenda(state, day, today, onOpenItem)
             CalendarMode.DAY -> DayTimeline(state, day, onOpenItem, onMoveBlock)
             CalendarMode.WEEK -> Week(state, day, today, onDayChange, onOpenItem)
             CalendarMode.MONTH -> Month(state, day, today, onDayChange, onOpenItem)
+        }
+    }
+}
+
+/** The week of the chosen day as small cards. Large text keeps only the arrows above. */
+@Composable
+private fun DayStrip(state: CalendarState, day: LocalDate, today: LocalDate, onDayChange: (LocalDate) -> Unit) {
+    if (LocalDensity.current.fontScale > 1.3f) return
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        (0L..6L).map(day.monday()::plusDays).forEach { date ->
+            val on = date == day
+            val back by animateColorAsState(if (on) colors.primary else colors.surface, moving(tween(Motion.NORMAL)), label = "day")
+            val front = if (on) colors.onPrimary else colors.onSurface
+            val count = state.agenda.on(date).size
+            val shape = MaterialTheme.shapes.medium
+            val spoken = date.format(longDay) + (if (date == today) ", today" else "") + if (count == 0) ", nothing planned" else ", $count planned"
+            Column(
+                Modifier.weight(1f).softShadow(shape).clip(shape).background(back)
+                    .then(if (date == today && !on) Modifier.border(1.5.dp, colors.primary, shape) else Modifier)
+                    .selectable(on, role = Role.Tab) { onDayChange(date) }
+                    .clearAndSetSemantics {
+                        contentDescription = spoken
+                        role = Role.Tab
+                        selected = on
+                        onClick {
+                            onDayChange(date)
+                            true
+                        }
+                    }
+                    .padding(vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(date.dayOfWeek.shortName(), style = MaterialTheme.typography.labelSmall, color = front, maxLines = 1)
+                Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleMedium, color = front, maxLines = 1)
+                Box(Modifier.size(5.dp).background(if (count == 0) Color.Transparent else if (on) front else colors.tertiary, CircleShape))
+            }
         }
     }
 }
@@ -139,11 +200,11 @@ private fun Agenda(state: CalendarState, from: LocalDate, today: LocalDate, onOp
         .map { it to state.agenda.on(it) }
         .filter { it.second.isNotEmpty() }
     Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = BarSpace),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (state.loaded && days.isEmpty()) {
-            EmptyNote("The next $AGENDA_DAYS days are open", "Tap New event, or plan time from a task.")
+            EmptyNote("The next $AGENDA_DAYS days are open", "Tap +, or plan time from a task.")
         }
         days.forEach { (day, items) ->
             SectionLabel(formatDay(day, today).replaceFirstChar(Char::uppercase))
@@ -177,7 +238,7 @@ private fun DayTimeline(
                 allDay.forEach { ChoiceChip("${it.kind.label}: ${it.title}", selected = false) { onOpen(it) } }
             }
         }
-        Column(Modifier.verticalScroll(scroll).padding(bottom = 96.dp)) {
+        Column(Modifier.verticalScroll(scroll).padding(bottom = BarSpace)) {
             Box(Modifier.fillMaxWidth().height(HourHeight * 24)) {
                 (0..23).forEach { hour ->
                     Row(Modifier.offset(y = HourHeight * hour)) {
@@ -187,7 +248,15 @@ private fun DayTimeline(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.width(64.dp),
                         )
-                        HorizontalDivider(Modifier.padding(top = 6.dp))
+                        HorizontalDivider(Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                }
+                if (day == state.now.toLocalDate()) {
+                    val minutes = state.now.hour * 60 + state.now.minute
+                    val now = MaterialTheme.colorScheme.error
+                    Row(Modifier.zIndex(1f).offset(y = HourHeight * (minutes / 60f) + 2.dp).padding(start = 60.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(9.dp).background(now, CircleShape))
+                        HorizontalDivider(thickness = 2.dp, color = now)
                     }
                 }
                 BoxWithConstraints(Modifier.padding(start = 68.dp).fillMaxWidth()) {
@@ -265,13 +334,14 @@ private fun Modifier.dragInTime(
 
 @Composable
 private fun TimelineItem(item: AgendaItem, day: LocalDate, modifier: Modifier, preview: Slot?, onOpen: () -> Unit) {
-    val planned = item.kind == AgendaKind.BLOCK
+    val colors = LocalLook.current.area(item.area)
     Surface(
         onClick = onOpen,
         modifier = modifier.semantics { contentDescription = "${item.kind.label}: ${item.title}, ${item.timeText(day)}" },
         shape = MaterialTheme.shapes.small,
-        color = if (planned) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primary,
-        contentColor = if (planned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary,
+        color = colors.soft,
+        contentColor = colors.ink,
+        border = BorderStroke(1.5.dp, colors.main.copy(alpha = .5f)),
     ) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp).clearAndSetSemantics {}) {
             Text(
@@ -296,17 +366,27 @@ private fun Week(
     onOpen: (AgendaItem) -> Unit,
 ) {
     Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = 96.dp),
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = BarSpace),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         (0L..6L).map(day.monday()::plusDays).forEach { date ->
-            ChoiceChip(date.format(longDay) + if (date == today) ", today" else "", date == day) { onDayChange(date) }
             val items = state.agenda.on(date)
-            if (items.isEmpty()) Text("Free", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            items.forEach { item ->
-                TextButton(onClick = { onOpen(item) }) {
-                    val time = item.timeText(date).takeIf { item.kind != AgendaKind.DEADLINE } ?: item.kind.label
-                    Text("$time · ${item.title}", Modifier.fillMaxWidth())
+            PaperCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    ChoiceChip(date.format(longDay) + if (date == today) ", today" else "", date == day) { onDayChange(date) }
+                    if (items.isEmpty()) {
+                        Text("Free", Modifier.padding(start = 16.dp, top = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    items.forEach { item ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { onOpen(item) }.heightIn(min = 48.dp).padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(Modifier.size(10.dp).background(LocalLook.current.area(item.area).main, CircleShape))
+                            val time = item.timeText(date).takeIf { item.kind != AgendaKind.DEADLINE } ?: item.kind.label
+                            Text("$time · ${item.title}", Modifier.padding(start = 12.dp))
+                        }
+                    }
                 }
             }
         }
@@ -326,8 +406,8 @@ private fun Month(
     val weeks = generateSequence(first) { it.plusWeeks(1) }.takeWhile { it <= month.atEndOfMonth() }.toList()
 
     Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = BarSpace),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column {
             Row {
@@ -359,7 +439,7 @@ private fun Month(
         }
         SectionLabel(formatDay(day, today).replaceFirstChar(Char::uppercase))
         val items = state.agenda.on(day)
-        if (state.loaded && items.isEmpty()) EmptyNote("Nothing on this day", "Tap New event to add something.")
+        if (state.loaded && items.isEmpty()) EmptyNote("Nothing on this day", "Tap + to add something.")
         items.forEach { AgendaCard(it, day, { onOpen(it) }) }
     }
 }
@@ -386,7 +466,7 @@ private fun MonthDay(
             .heightIn(min = 48.dp)
             .padding(2.dp)
             .clip(shape)
-            .background(if (selected) colors.primary else colors.background)
+            .background(if (selected) colors.primary else colors.surface)
             .then(if (isToday && !selected) Modifier.border(1.dp, colors.primary, shape) else Modifier)
             .selectable(selected = selected, onClick = onSelect)
             .semantics { contentDescription = description },

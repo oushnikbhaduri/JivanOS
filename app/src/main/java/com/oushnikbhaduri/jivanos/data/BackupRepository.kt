@@ -92,6 +92,9 @@ interface BackupDao {
     @Query("SELECT * FROM block_overrides ORDER BY createdAt, id")
     suspend fun blockOverrides(): List<BlockOverrideEntity>
 
+    @Query("SELECT * FROM profile ORDER BY createdAt, id")
+    suspend fun profile(): List<ProfileEntity>
+
     @Upsert suspend fun putTasks(rows: List<TaskEntity>)
     @Upsert suspend fun putSubtasks(rows: List<SubtaskEntity>)
     @Upsert suspend fun putDateChanges(rows: List<TaskDateChangeEntity>)
@@ -150,6 +153,9 @@ interface BackupDao {
 
     @Query("DELETE FROM app_blocks") suspend fun clearAppBlocks()
     @Query("DELETE FROM block_overrides") suspend fun clearBlockOverrides()
+    @Upsert suspend fun putProfile(rows: List<ProfileEntity>)
+
+    @Query("DELETE FROM profile") suspend fun clearProfile()
     @Query("DELETE FROM tasks") suspend fun clearTasks()
     @Query("DELETE FROM task_date_changes") suspend fun clearDateChanges()
     @Query("DELETE FROM events") suspend fun clearEvents()
@@ -187,6 +193,7 @@ interface BackupDao {
         taskLinks = taskLinks(),
         appBlocks = appBlocks(),
         blockOverrides = blockOverrides(),
+        profile = profile(),
     )
 
     /** Runs in one transaction: if any row fails, the existing data stays as it was. */
@@ -219,7 +226,9 @@ interface BackupDao {
         clearTaskLinks()
         clearAppBlocks()
         clearBlockOverrides()
+        clearProfile()
         putTasks(backup.tasks)
+        putProfile(backup.profile)
         putAppBlocks(backup.appBlocks)
         putBlockOverrides(backup.blockOverrides)
         putWorkingHours(backup.workingHours)

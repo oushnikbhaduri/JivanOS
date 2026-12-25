@@ -53,7 +53,7 @@ class BlockActivity : ComponentActivity() {
             finish()
         }
         setContent {
-            JivanTheme {
+            JivanTheme(container.look.settings.value) {
                 BackHandler { goHome() }
                 BlockScreen(
                     name = container.usage.nameOf(app),

@@ -1,21 +1,26 @@
 package com.oushnikbhaduri.jivanos.ui.habits
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -28,8 +33,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.oushnikbhaduri.jivanos.R
 import com.oushnikbhaduri.jivanos.domain.Consistency
@@ -48,16 +56,27 @@ import com.oushnikbhaduri.jivanos.domain.scheduleOn
 import com.oushnikbhaduri.jivanos.domain.scheduleText
 import com.oushnikbhaduri.jivanos.domain.streak
 import com.oushnikbhaduri.jivanos.ui.ActionIcon
+import com.oushnikbhaduri.jivanos.ui.BarSpace
 import com.oushnikbhaduri.jivanos.ui.ChoiceChip
 import com.oushnikbhaduri.jivanos.ui.DateDialog
 import com.oushnikbhaduri.jivanos.ui.EditorHeader
 import com.oushnikbhaduri.jivanos.ui.EmptyNote
+import com.oushnikbhaduri.jivanos.ui.JivanCard
 import com.oushnikbhaduri.jivanos.ui.NumberInput
 import com.oushnikbhaduri.jivanos.ui.PaperCard
+import com.oushnikbhaduri.jivanos.ui.Ring
+import com.oushnikbhaduri.jivanos.ui.RoundCheck
 import com.oushnikbhaduri.jivanos.ui.ScreenHeader
 import com.oushnikbhaduri.jivanos.ui.SectionLabel
+import com.oushnikbhaduri.jivanos.ui.Segments
 import com.oushnikbhaduri.jivanos.ui.TextInput
+import com.oushnikbhaduri.jivanos.ui.Waiting
 import com.oushnikbhaduri.jivanos.ui.goals.GoalNames
+import com.oushnikbhaduri.jivanos.ui.opensPage
+import com.oushnikbhaduri.jivanos.ui.theme.Area
+import com.oushnikbhaduri.jivanos.ui.theme.AreaColors
+import com.oushnikbhaduri.jivanos.ui.theme.LocalLook
+import com.oushnikbhaduri.jivanos.ui.theme.rise
 import java.time.LocalDate
 
 @Composable
@@ -70,19 +89,20 @@ fun HabitsScreen(
     var archived by rememberSaveable { mutableStateOf(false) }
     val shown = state.habits.filter { (it.archivedAt != null) == archived }
     val (due, resting) = shown.partition { archived || it.isDueOn(today) }
-    LazyColumn(
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    // Large text needs the whole width for one habit.
+    val columns = if (LocalDensity.current.fontScale > 1.3f) GridCells.Fixed(1) else GridCells.Adaptive(156.dp)
+    val row: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+    LazyVerticalGrid(
+        columns = columns,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = BarSpace),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { ScreenHeader("Habits", "Abhyasa: steady practice") }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChoiceChip("Current", !archived) { archived = false }
-                ChoiceChip("Archive", archived) { archived = true }
-            }
-        }
+        item(span = row) { ScreenHeader("Habits", "Abhyasa: steady practice") }
+        item(span = row) { Segments(listOf(false, true), archived, { if (it) "Archive" else "Current" }) { archived = it } }
+        if (!state.loaded) item(span = row) { Waiting() }
         if (state.loaded && shown.isEmpty()) {
-            item {
+            item(span = row) {
                 if (archived) {
                     EmptyNote("Archive is empty", "Archived habits keep their history here.")
                 } else {
@@ -91,37 +111,78 @@ fun HabitsScreen(
             }
         }
         due.groupBy { it.routine }.forEach { (routine, habits) ->
-            item(key = "routine-$routine") {
+            item(key = "routine-$routine", span = row) {
                 SectionLabel(routine ?: if (due.any { it.routine != null }) "Other habits" else "Today")
             }
-            items(habits, key = { it.id }) { habit ->
-                HabitCard(habit, today, { onDone(habit, it) }, { onOpen(habit) })
+            itemsIndexed(habits, key = { _, habit -> habit.id }) { index, habit ->
+                HabitTile(habit, today, { onDone(habit, it) }, Modifier.rise(index)) { onOpen(habit) }
             }
         }
         if (resting.isNotEmpty()) {
-            item { SectionLabel("Not due today") }
-            items(resting, key = { it.id }) { habit ->
-                HabitCard(habit, today, { onDone(habit, it) }, { onOpen(habit) })
+            item(span = row) { SectionLabel("Not due today") }
+            itemsIndexed(resting, key = { _, habit -> habit.id }) { index, habit ->
+                HabitTile(habit, today, { onDone(habit, it) }, Modifier.rise(index)) { onOpen(habit) }
             }
         }
     }
 }
 
 @Composable
-fun HabitCard(habit: Habit, day: LocalDate, onDone: (Boolean) -> Unit, onOpen: () -> Unit) {
-    Card(
-        onClick = onOpen,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Row(Modifier.padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(
-                checked = habit.isDoneOn(day),
-                onCheckedChange = onDone,
-                modifier = Modifier.semantics { contentDescription = "${habit.name} done" },
+private fun Habit.colors(): AreaColors = LocalLook.current.area(Area.of(name))
+
+/** How much of the day's minimum is reached. */
+private fun Habit.reached(day: LocalDate): Float =
+    if (isDoneOn(day)) 1f else (entries[day]?.takeIf { !it.skipped }?.amount ?: 0).toFloat() / minimum
+
+@Composable
+private fun HabitTile(habit: Habit, day: LocalDate, onDone: (Boolean) -> Unit, modifier: Modifier, onOpen: () -> Unit) {
+    val colors = habit.colors()
+    JivanCard(modifier.opensPage("habit-${habit.id}").fillMaxWidth(), onOpen) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Ring(habit.reached(day), colors.ink, colors.soft, size = 84.dp, width = 8.dp) {
+                RoundCheck(habit.isDoneOn(day), colors, "${habit.name} done", onChange = onDone)
+            }
+            Text(habit.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            Text(
+                "${habit.progressText(day)} · ${habit.scheduleText(day)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
-            Column(Modifier.weight(1f)) {
+            WeekDots(habit, day, colors)
+        }
+    }
+}
+
+/** The last seven days. A missed day is simply empty, without a warning colour. */
+@Composable
+private fun WeekDots(habit: Habit, today: LocalDate, colors: AreaColors) {
+    val done = (6L downTo 0L).map { habit.isDoneOn(today.minusDays(it)) }
+    Row(
+        Modifier.padding(top = 4.dp).clearAndSetSemantics { contentDescription = "Done on ${done.count { it }} of the last 7 days" },
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        done.forEach {
+            val shape = Modifier.size(9.dp)
+            Box(if (it) shape.background(colors.ink, CircleShape) else shape.border(1.5.dp, colors.ink.copy(alpha = .45f), CircleShape))
+        }
+    }
+}
+
+/** A habit in a list, as on Home. */
+@Composable
+fun HabitRow(habit: Habit, day: LocalDate, onDone: (Boolean) -> Unit, onOpen: () -> Unit) {
+    val colors = habit.colors()
+    JivanCard(Modifier.opensPage("habit-${habit.id}").fillMaxWidth(), onOpen) {
+        Row(Modifier.padding(start = 10.dp, end = 16.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Ring(habit.reached(day), colors.ink, colors.soft, size = 52.dp, width = 5.dp) {
+                RoundCheck(habit.isDoneOn(day), colors, "${habit.name} done", onChange = onDone)
+            }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(habit.name, style = MaterialTheme.typography.titleMedium)
                 Text(
                     "${habit.progressText(day)} · ${habit.scheduleText(day)}",
@@ -149,7 +210,7 @@ fun HabitDetailScreen(
     var choosing by rememberSaveable { mutableStateOf(false) }
     if (choosing) DateDialog(day, { choosing = false }) { day = minOf(it, today) }
 
-    Column {
+    Column(Modifier.opensPage("habit-${habit.id}").fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         EditorHeader(habit.name, onClose) {
             val archived = habit.archivedAt != null
             ActionIcon(R.drawable.ic_archive, if (archived) "Move out of archive" else "Archive") { onArchive(!archived) }
@@ -165,6 +226,7 @@ fun HabitDetailScreen(
             )
             GoalNames(goals)
             Statistics(habit, today)
+            MonthDots(habit, today)
 
             SectionLabel("Check in")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -232,6 +294,38 @@ private fun Statistics(habit: Habit, today: LocalDate) {
             Fact("This week", habit.consistency(today.monday(), today, today).text())
             Fact("This month", habit.consistency(today.withDayOfMonth(1), today, today).text())
             Fact("Days done in total", habit.entries.keys.count(habit::isDoneOn).toString())
+        }
+    }
+}
+
+/** Four weeks at a glance, oldest first. */
+@Composable
+private fun MonthDots(habit: Habit, today: LocalDate) {
+    val colors = habit.colors()
+    val first = today.monday().minusWeeks(3)
+    val days = (0L..27L).map(first::plusDays)
+    PaperCard(
+        Modifier.fillMaxWidth().clearAndSetSemantics {
+            contentDescription = "Done on ${days.count(habit::isDoneOn)} days in the last four weeks"
+        },
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            days.chunked(7).forEach { week ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    week.forEach { day ->
+                        val done = habit.isDoneOn(day)
+                        Box(
+                            Modifier.size(32.dp).background(if (done) colors.ink else colors.soft.copy(alpha = if (day > today) .35f else 1f), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                day.dayOfMonth.toString(), style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                                color = if (done) colors.onInk else colors.ink,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

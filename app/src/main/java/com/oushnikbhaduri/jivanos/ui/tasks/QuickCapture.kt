@@ -1,14 +1,24 @@
 package com.oushnikbhaduri.jivanos.ui.tasks
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -26,13 +36,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.oushnikbhaduri.jivanos.R
 import com.oushnikbhaduri.jivanos.ui.ChoiceChip
+import com.oushnikbhaduri.jivanos.ui.PaperCard
+import com.oushnikbhaduri.jivanos.ui.fieldColors
+import com.oushnikbhaduri.jivanos.ui.theme.Area
+import com.oushnikbhaduri.jivanos.ui.theme.LocalLook
+import com.oushnikbhaduri.jivanos.ui.theme.moving
 import java.time.LocalDate
 
 private enum class CaptureDay(val label: String, val offset: Long?) {
@@ -44,15 +63,16 @@ private enum class CaptureDay(val label: String, val offset: Long?) {
 @Composable
 fun QuickCaptureSheet(
     today: LocalDate,
-    onAdd: (title: String, dueDate: LocalDate?) -> Unit,
-    onAddDetails: (title: String, dueDate: LocalDate?) -> Unit,
+    categories: List<String>,
+    onAdd: (title: String, dueDate: LocalDate?, category: String?) -> Unit,
+    onAddDetails: (title: String, dueDate: LocalDate?, category: String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        QuickCaptureForm(today, onAdd, onAddDetails)
+        QuickCaptureForm(today, categories, onAdd, onAddDetails)
     }
 }
 
@@ -60,19 +80,21 @@ fun QuickCaptureSheet(
 @Composable
 fun QuickCaptureForm(
     today: LocalDate,
-    onAdd: (title: String, dueDate: LocalDate?) -> Unit,
-    onAddDetails: (title: String, dueDate: LocalDate?) -> Unit,
+    categories: List<String>,
+    onAdd: (title: String, dueDate: LocalDate?, category: String?) -> Unit,
+    onAddDetails: (title: String, dueDate: LocalDate?, category: String?) -> Unit,
 ) {
     var title by rememberSaveable { mutableStateOf("") }
     var day by rememberSaveable { mutableStateOf(CaptureDay.NONE) }
     var lastAdded by rememberSaveable { mutableStateOf<String?>(null) }
+    var category by rememberSaveable { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
 
     fun dueDate() = day.offset?.let(today::plusDays)
     fun add() {
         if (title.isBlank()) return
-        onAdd(title, dueDate())
+        onAdd(title, dueDate(), category)
         lastAdded = title.trim()
         title = ""
     }
@@ -84,7 +106,7 @@ fun QuickCaptureForm(
         Text(
             "New task",
             style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         OutlinedTextField(
             value = title,
@@ -96,6 +118,8 @@ fun QuickCaptureForm(
             ),
             keyboardActions = KeyboardActions(onDone = { add() }),
             maxLines = 3,
+            colors = fieldColors(),
+            shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -103,6 +127,7 @@ fun QuickCaptureForm(
                 ChoiceChip(option.label, option == day) { day = option }
             }
         }
+        if (categories.isNotEmpty()) CategoryChoice(categories, category) { category = it }
         lastAdded?.let {
             Text(
                 text = "Added: $it",
@@ -117,10 +142,44 @@ fun QuickCaptureForm(
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = { onAddDetails(title, dueDate()) }, enabled = title.isNotBlank()) {
+            TextButton(onClick = { onAddDetails(title, dueDate(), category) }, enabled = title.isNotBlank()) {
                 Text("Add details")
             }
             Button(onClick = ::add, enabled = title.isNotBlank()) { Text("Add task") }
+        }
+    }
+}
+
+/** A list that unfolds in place, with the colour of each area beside its name. */
+@Composable
+private fun CategoryChoice(categories: List<String>, chosen: String?, onChoose: (String?) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val turn by animateFloatAsState(if (open) 270f else 90f, moving(), label = "arrow")
+    PaperCard(Modifier.fillMaxWidth().animateContentSize(moving())) {
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.DropdownList) { open = !open }.heightIn(min = 56.dp).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Area: ${chosen ?: "none"}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Icon(
+                painterResource(R.drawable.ic_next), if (open) "Close the list" else "Open the list",
+                Modifier.size(20.dp).graphicsLayer { rotationZ = turn },
+            )
+        }
+        if (open) {
+            (listOf(null) + categories.take(8)).forEach { option ->
+                Row(
+                    Modifier.fillMaxWidth().selectable(option == chosen, role = Role.RadioButton) {
+                        onChoose(option)
+                        open = false
+                    }.heightIn(min = 48.dp).padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(Modifier.size(14.dp).background(LocalLook.current.area(Area.of(option)).main, CircleShape))
+                    Text(option ?: "None", style = MaterialTheme.typography.bodyLarge)
+                }
+            }
         }
     }
 }
