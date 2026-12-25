@@ -2,9 +2,9 @@
 
 > **Document Focus:** System purpose, structure, invariants and constraints  
 > **Authority:** Project owner  
-> **Current Version:** `v1.9.0`  
-> **Last Updated:** `2026-12-24`  
-> **Associated CR:** [`CR-2026-0013`](docs/changes/CR-2026-0013-v1.3-in-app-updates.md)  
+> **Current Version:** `v1.10.0`  
+> **Last Updated:** `2026-12-25`  
+> **Associated CR:** [`CR-2026-0014`](docs/changes/CR-2026-0014-v1.4-redesign.md)  
 > **Status:** `Proposed`  
 
 This is the highest technical authority in the repository. It becomes binding when the owner merges it.
@@ -82,7 +82,13 @@ Domain rules, storage, migrations and backups have automated tests. Reminders, t
 
 ## 8. Design
 
-The interface is warm, clear and quiet. Accessibility and Undo are requirements, not polish. Rule 09 holds the details.
+The interface is modern, clear and quiet. Accessibility and Undo are requirements, not polish. Rule 09 holds the details.
+
+- The owner chooses a colour theme, light or dark. Every theme meets the same contrast rules.
+- Each area, such as tasks or habits, has its own colour. Colour is never the only sign.
+- Four main pages sit in the bottom bar. Everything else is in the left menu, which can grow.
+- Movement never delays data and can be reduced.
+- All text is in English script.
 
 ## 9. Future sync
 
@@ -105,3 +111,4 @@ Sync through a personal server is planned for v2.0 and needs its own decisions. 
 | `v1.7.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0010 | Recorded encrypted backup. |
 | `v1.8.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0012 | Recorded the limits of app blocking. |
 | `v1.9.0` | 2026-12-24 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0013 | Allowed internet access only for app updates. |
+| `v1.10.0` | 2026-12-25 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0014 | Replaced the one fixed colour set with themes, added the left menu and set English script only. |

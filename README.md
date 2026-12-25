@@ -1,4 +1,4 @@
-# JivanOS · जीवनOS
+# JivanOS
 
 An offline-first Android app for everyday life: tasks, time, habits, focus, screen time, goals and reflection in one calm place.
 

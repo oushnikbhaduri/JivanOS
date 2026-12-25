@@ -2,12 +2,12 @@
 
 > **Document Focus:** Behaviour of Nidra  
 > **Authority:** [`sad.md`](../../../sad.md) Section 4  
-> **Current Version:** `v1.0.0`  
+> **Current Version:** `v1.1.0`  
 > **Last Updated:** `2026-12-25`  
 > **Associated CR:** [`CR-2026-0015`](../../changes/CR-2026-0015-v1.5-nidra.md)  
 > **Status:** `Draft`  
 
-Nidra (निद्रा, sleep) records nights with little effort and shows them calmly.
+Nidra (sleep) records nights with little effort and shows them calmly.
 
 ## 1. Rules
 
@@ -30,3 +30,4 @@ Sleep stages, sound or movement recording, and data from a watch.
 | Version | Date | Author / Agent | Associated CR | Summary of Changes |
 |---|---|---|---|---|
 | `v1.0.0` | 2026-12-25 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0015 | Initial draft. |
+| `v1.1.0` | 2026-12-25 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0015 | Wrote the name in English script only. |
