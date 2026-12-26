@@ -2,9 +2,9 @@
 
 > **Document Focus:** Version order, scope and exit tests  
 > **Authority:** [`sad.md`](../../sad.md) Section 4  
-> **Current Version:** `v1.7.0`  
-> **Last Updated:** `2026-12-25`  
-> **Associated CR:** [`CR-2026-0015`](../changes/CR-2026-0015-v1.5-nidra.md)  
+> **Current Version:** `v1.8.0`  
+> **Last Updated:** `2026-12-26`  
+> **Associated CR:** [`CR-2026-0016`](../changes/CR-2026-0016-v1.6-dinacharya.md)  
 > **Status:** `Proposed`  
 
 JivanOS grows one useful module at a time. A version is finished when its exit test passes on the owner's phone, not when a date arrives.
@@ -26,6 +26,9 @@ JivanOS grows one useful module at a time. A version is finished when its exit t
 | v1.3 | In-app updates | Defined in its CR |
 | v1.4 | Redesign, themes and left menu | Defined in its CR |
 | v1.5 | Nidra: sleep tracking | Defined in its CR |
+| v1.6 | Dinacharya: daily routine, sleep sessions and habit times | Defined in its CR |
+| v1.7 | App lock | Defined in its CR |
+| v1.8 | Home screen widgets | Defined in its CR |
 | v2.0 | Personal server and sync | Defined in its CR |
 | v2.1 | Windows and Linux, optional | Decided after the mobile app works well |
 
@@ -54,7 +57,7 @@ At the owner's request, v0.2 to v1.2 are built one after another without waiting
 
 ## 5. Current state
 
-v0.1 to v1.5 are implemented, merged and published as pre-releases, listed in the [release index](../releases/INDEX.md). They await the owner's phone tests before any becomes a full release.
+v0.1 to v1.5 are implemented, merged and published as pre-releases, listed in the [release index](../releases/INDEX.md). They await the owner's phone tests before any becomes a full release. He began using v1.5 on 2026-12-26. v1.6 to v1.8 are proposed and await his authorization.
 
 ---
 
@@ -71,3 +74,4 @@ v0.1 to v1.5 are implemented, merged and published as pre-releases, listed in th
 | `v1.5.0` | 2026-12-25 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0014 | Recorded that v1.4 is implemented. |
 | `v1.6.0` | 2026-12-25 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0015 | Recorded that v1.5 is implemented. |
 | `v1.7.0` | 2026-12-25 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0015 | Recorded the first pre-releases. |
+| `v1.8.0` | 2026-12-26 | Oushnik Bhaduri (@oushnikbhaduri) / Claude Opus 5.6 | CR-2026-0016 | Added v1.6 to v1.8. |

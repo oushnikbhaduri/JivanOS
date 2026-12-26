@@ -17,3 +17,6 @@
 | [CR-2026-0013](CR-2026-0013-v1.3-in-app-updates.md) | v1.3 In-App Updates | whole app | Feature | Implemented | 2026-12-24 | [Walkthrough](../walkthroughs/20261224-CR-2026-0013-v1.3-in-app-updates.md) |
 | [CR-2026-0014](CR-2026-0014-v1.4-redesign.md) | v1.4 Redesign, Themes and Left Menu | whole app | Feature | Implemented | 2026-12-25 | [Walkthrough](../walkthroughs/20261224-CR-2026-0014-v1.4-redesign.md) |
 | [CR-2026-0015](CR-2026-0015-v1.5-nidra.md) | v1.5 Nidra | Nidra | Feature | Implemented | 2026-12-25 | [Walkthrough](../walkthroughs/20261224-CR-2026-0015-v1.5-nidra.md) |
+| [CR-2026-0016](CR-2026-0016-v1.6-dinacharya.md) | v1.6 Dinacharya | Dinacharya, Nidra, Calendar, Abhyasa, Atmachintan | Feature | Draft | 2026-12-26 | Pending |
+| [CR-2026-0017](CR-2026-0017-v1.7-app-lock.md) | v1.7 App Lock | whole app | Feature | Draft | 2026-12-26 | Pending |
+| [CR-2026-0018](CR-2026-0018-v1.8-widgets.md) | v1.8 Home Screen Widgets | whole app | Feature | Draft | 2026-12-26 | Pending |

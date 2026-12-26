@@ -11,3 +11,6 @@
 | [ADR-0007](ADR-0007-app-blocking-method.md) | App blocking method | Accepted |
 | [ADR-0008](ADR-0008-in-app-updates.md) | In-app updates | Accepted |
 | [ADR-0009](ADR-0009-sleep-from-phone-use.md) | Sleep from phone use | Accepted |
+| [ADR-0010](ADR-0010-daily-routine-as-a-computed-plan.md) | Daily routine as a computed plan | Proposed |
+| [ADR-0011](ADR-0011-app-lock.md) | App lock | Proposed |
+| [ADR-0012](ADR-0012-home-screen-widgets.md) | Home screen widgets | Proposed |
